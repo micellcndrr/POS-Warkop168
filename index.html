@@ -1129,27 +1129,35 @@
       return new Date().toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
     }
 
+    // NOMOR FAKTUR LANJUT TERUS LINTAS HARI DALAM BULAN BERJALAN (TIDAK RESET KE 1 SETIAP GANTI HARI)
     function generateNextInvoiceNumber() {
       const now = new Date();
       const yyyy = now.getFullYear();
       const mm = String(now.getMonth() + 1).padStart(2, '0');
       const dd = String(now.getDate()).padStart(2, '0');
       const dateCode = `${yyyy}${mm}${dd}`;
-      const prefix = `INV-${dateCode}-`;
+      const monthPrefix = `INV-${yyyy}${mm}`;
 
       let maxSeq = 0;
+      const uniqueRecordedInvoices = new Set();
+
       monthlyTransactions.forEach(tx => {
         const faktur = String(tx.NoFaktur || '').trim();
-        if (faktur.startsWith(prefix)) {
-          const seqPart = parseInt(faktur.replace(prefix, ''), 10);
-          if (!isNaN(seqPart) && seqPart > maxSeq) {
-            maxSeq = seqPart;
+        if (faktur && faktur !== '-' && faktur !== 'undefined' && faktur !== 'null') {
+          uniqueRecordedInvoices.add(faktur);
+          if (faktur.startsWith(monthPrefix)) {
+            const parts = faktur.split('-');
+            const seqPart = parseInt(parts[parts.length - 1], 10);
+            if (!isNaN(seqPart) && seqPart > maxSeq) {
+              maxSeq = seqPart;
+            }
           }
         }
       });
 
-      const nextSeq = String(maxSeq + 1).padStart(4, '0');
-      return `${prefix}${nextSeq}`;
+      const baseSeq = Math.max(maxSeq, uniqueRecordedInvoices.size);
+      const nextSeq = String(baseSeq + 1).padStart(4, '0');
+      return `INV-${dateCode}-${nextSeq}`;
     }
 
     function generateRandom4DigitPin() {
@@ -2277,7 +2285,6 @@
         ? `Pukul ${rankedHours[0].label} (${rankedHours[0].qty} item)`
         : 'Belum ada data';
 
-      // Render tabel ranking menu
       const tbody = document.getElementById('topMenuRankingTableBody');
       tbody.innerHTML = '';
 
@@ -2302,7 +2309,6 @@
         });
       }
 
-      // Render jam ramai
       const hourContainer = document.getElementById('peakHoursListContainer');
       if (rankedHours.length === 0) {
         hourContainer.innerHTML = '<p style="font-size:12px; color:#94a3b8;">Belum ada data jam transaksi.</p>';
@@ -2323,7 +2329,6 @@
         }).join('');
       }
 
-      // Render menu belum terjual
       const soldNames = new Set(rankedMenus.map(m => m.name));
       const unsoldList = products.filter(p => !soldNames.has(p.name));
       document.getElementById('unsoldMenuCountBadge').innerText = `${unsoldList.length} menu`;
