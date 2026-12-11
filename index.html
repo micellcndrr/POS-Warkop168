@@ -1096,7 +1096,23 @@
 
     let localStoredProducts = JSON.parse(localStorage.getItem('warkop_products'));
     let products = (localStoredProducts && localStoredProducts.length > 0) ? localStoredProducts : [...DEFAULT_PRODUCTS];
-    let cart = [];
+
+    // Load keranjang aktif dari localStorage saat halaman pertama kali dibuka (Anti-Refresh instan)
+    let cart = JSON.parse(localStorage.getItem('warkop_active_cart')) || [];
+    let hasSyncedInitialCart = false;
+
+    // Simpan keranjang aktif ke localStorage + Firebase Cloud
+    function saveActiveCart() {
+      localStorage.setItem('warkop_active_cart', JSON.stringify(cart));
+      if (isCloudReady && db) {
+        if (cart.length > 0) {
+          db.ref('warkop_data/activeCart').set(cart);
+        } else {
+          db.ref('warkop_data/activeCart').remove();
+        }
+      }
+    }
+
     let monthlyTransactions = JSON.parse(localStorage.getItem('warkop_monthly_tx')) || [];
     let monthlyExpenses = JSON.parse(localStorage.getItem('warkop_monthly_exp')) || [];
     let restockLogs = JSON.parse(localStorage.getItem('warkop_restock_logs')) || [];
@@ -1283,6 +1299,23 @@
           badge.innerText = '⚠️ Offline (Mode Lokal)';
           badge.className = 'cloud-badge offline';
         }
+      });
+
+      // Sinkronisasi keranjang aktif dari Cloud (Anti-Refresh, Anti Clear-Cache & Anti Ganti Tab)
+      db.ref('warkop_data/activeCart').on('value', (snapshot) => {
+        const raw = snapshot.val();
+        if (!hasSyncedInitialCart) {
+          hasSyncedInitialCart = true;
+          if (!raw && cart.length > 0) {
+            db.ref('warkop_data/activeCart').set(cart);
+            updateCart();
+            return;
+          }
+        }
+        const cloudCart = Array.isArray(raw) ? raw.filter(Boolean) : (raw ? Object.values(raw).filter(Boolean) : []);
+        cart = cloudCart;
+        localStorage.setItem('warkop_active_cart', JSON.stringify(cart));
+        updateCart();
       });
 
       db.ref('warkop_data/products').on('value', (snapshot) => {
@@ -1550,6 +1583,7 @@
       } else {
         cart.push({ ...product, qty: 1 });
       }
+      saveActiveCart();
       updateCart();
     }
 
@@ -1570,6 +1604,7 @@
         item.qty = nextQty;
         if (item.qty <= 0) cart = cart.filter(i => i.id !== id);
       }
+      saveActiveCart();
       updateCart();
     }
 
@@ -1968,6 +2003,7 @@
 
     function clearCartSilent() {
       cart = [];
+      saveActiveCart();
       document.getElementById('cashAmountInput').value = '';
       document.getElementById('cashChangeText').innerText = 'Rp 0';
       updateCart();
@@ -3276,6 +3312,7 @@
     }
 
     renderMenuFilter();
+    updateCart();
   </script>
 </body>
 </html>
