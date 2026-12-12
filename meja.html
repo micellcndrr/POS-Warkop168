@@ -340,8 +340,7 @@
         </div>
       `;
     };
-
-    // =========================================================================
+        // =========================================================================
     // VERIFIKASI BAYAR: SIMPAN KE monthlyTransactions & POTONG stock DI products
     // =========================================================================
     window.verifikasiBayar = async (mejaId, orderId) => {
@@ -355,8 +354,13 @@
       const dd = String(now.getDate()).padStart(2, "0");
       const mm = String(now.getMonth() + 1).padStart(2, "0");
       const yyyy = now.getFullYear();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const min = String(now.getMinutes()).padStart(2, "0");
+
       const tanggalStr = `${dd}/${mm}/${yyyy}`;
-      const metodeStr = order.paymentMethod === "QRIS" ? "QRIS" : "Tunai";
+      const waktuStr = `${hh}.${min}`;
+      const isQris = String(order.paymentMethod || "").trim().toUpperCase() === "QRIS";
+      const metodeStr = isQris ? "QRIS" : "Tunai";
 
       // 1. Ambil data monthlyTransactions & products terbaru dari Firebase
       const [txSnap, prodSnap] = await Promise.all([
@@ -370,12 +374,27 @@
       const rawProd = prodSnap.val();
       const prodArray = Array.isArray(rawProd) ? [...rawProd] : (rawProd ? Object.values(rawProd) : []);
 
-      // Generate NoFaktur sesuai pola kasir lama: INV-YYYYMMDD-XXXX
-      const prefixFaktur = `INV-${yyyy}${mm}${dd}-`;
-      const todayCount = txArray.filter(t => t && String(t.NoFaktur || "").startsWith(prefixFaktur)).length;
-      const noFaktur = `${prefixFaktur}${String(todayCount + 1).padStart(4, "0")}`;
+      // Generate NoFaktur sama persis dengan pola kasir.html: INV-YYYYMMDD-XXXX
+      const monthPrefix = `INV-${yyyy}${mm}`;
+      let maxSeq = 0;
+      const uniqueInvoices = new Set();
 
-      // 2. Masukkan setiap item pesanan ke monthlyTransactions & potong stock di products
+      txArray.forEach(t => {
+        const f = String(t?.NoFaktur || "").trim();
+        if (f && f !== "-" && f !== "undefined" && f !== "null") {
+          uniqueInvoices.add(f);
+          if (f.startsWith(monthPrefix)) {
+            const parts = f.split("-");
+            const seqPart = parseInt(parts[parts.length - 1], 10);
+            if (!isNaN(seqPart) && seqPart > maxSeq) maxSeq = seqPart;
+          }
+        }
+      });
+
+      const nextSeq = String(Math.max(maxSeq, uniqueInvoices.size) + 1).padStart(4, "0");
+      const noFaktur = `INV-${yyyy}${mm}${dd}-${nextSeq}`;
+
+      // 2. Masukkan setiap item pesanan ke monthlyTransactions (LENGKAP DENGAN Total & Waktu)
       order.items.forEach(item => {
         const prodIndex = prodArray.findIndex(p =>
           p && (String(p.id) === String(item.id) || (p.name || "").toLowerCase() === (item.name || "").toLowerCase())
@@ -383,19 +402,23 @@
 
         const matchedProd = prodIndex !== -1 ? prodArray[prodIndex] : null;
         const kategori = matchedProd?.category || "lainnya";
+        const hargaSatuan = Number(item.price) || 0;
+        const qtyItem = Number(item.qty) || 0;
 
         txArray.push({
-          Harga: Number(item.price),
-          Kategori: kategori,
-          Menu: item.name,
-          Metode: metodeStr,
           NoFaktur: noFaktur,
-          Qty: Number(item.qty),
-          Tanggal: tanggalStr
+          Tanggal: tanggalStr,
+          Waktu: waktuStr,
+          Menu: item.name,
+          Kategori: kategori,
+          Harga: hargaSatuan,
+          Qty: qtyItem,
+          Metode: metodeStr,
+          Total: hargaSatuan * qtyItem
         });
 
         if (matchedProd && typeof matchedProd.stock === "number") {
-          prodArray[prodIndex].stock = Math.max(0, matchedProd.stock - Number(item.qty));
+          prodArray[prodIndex].stock = Math.max(0, matchedProd.stock - qtyItem);
         }
       });
 
