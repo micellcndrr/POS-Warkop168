@@ -3,217 +3,221 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cetak Stiker QR Meja - Warkop Pancong 168</title>
+  <title>Download Stiker QR Satuan - Warkop Pancong 168</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; padding: 20px; }
 
-    body {
-      background: #f1f5f9;
-      color: #0f172a;
-      padding: 24px;
-    }
-
-    /* Toolbar Atas (Hilang saat di-print) */
     .toolbar {
-      max-width: 900px;
-      margin: 0 auto 24px auto;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      padding: 16px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
+      max-width: 960px; margin: 0 auto 24px auto; background: #1e293b;
+      border: 1px solid #334155; border-radius: 14px; padding: 18px 20px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+    }
+    .toolbar h1 { font-size: 16px; font-weight: 800; color: #fbbf24; }
+    .toolbar p { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+
+    .btn-zip {
+      background: #10b981; color: #052e16; border: none; padding: 12px 20px;
+      border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .btn-zip:hover { background: #34d399; }
+
+    .grid {
+      max-width: 960px; margin: 0 auto;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px;
     }
 
-    .toolbar h1 {
-      font-size: 16px;
-      font-weight: 700;
+    .item-box {
+      background: #1e293b; border: 1px solid #334155; border-radius: 14px;
+      padding: 12px; text-align: center; display: flex; flex-direction: column; gap: 10px;
     }
-
-    .toolbar p {
-      font-size: 12px;
-      color: #64748b;
+    .item-box canvas {
+      width: 100%; height: auto; border-radius: 10px; background: #fff;
     }
-
-    .btn-print {
-      background: #0f172a;
-      color: #ffffff;
-      border: none;
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+    .btn-single {
+      background: #334155; color: #f8fafc; border: none; padding: 8px 12px;
+      border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
-
-    .btn-print:hover {
-      background: #334155;
-    }
-
-    /* Grid Kartu Meja */
-    .grid-container {
-      max-width: 900px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-    }
-
-    /* Desain Kartu Stiker Meja Minimalis */
-    .table-card {
-      background: #ffffff;
-      border: 2px solid #0f172a;
-      border-radius: 14px;
-      padding: 18px 14px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-
-    .brand-name {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: #b45309;
-      margin-bottom: 4px;
-    }
-
-    .table-number {
-      font-size: 26px;
-      font-weight: 900;
-      color: #0f172a;
-      line-height: 1.1;
-      letter-spacing: -0.5px;
-    }
-
-    .table-zone {
-      font-size: 10px;
-      font-weight: 600;
-      color: #64748b;
-      margin-top: 2px;
-      margin-bottom: 12px;
-    }
-
-    .qr-wrapper {
-      padding: 10px;
-      border: 1.5px dashed #94a3b8;
-      border-radius: 12px;
-      background: #ffffff;
-      margin-bottom: 12px;
-    }
-
-    .cta-title {
-      font-size: 13px;
-      font-weight: 800;
-      color: #0f172a;
-      margin-bottom: 4px;
-    }
-
-    .steps-text {
-      font-size: 10.5px;
-      color: #475569;
-      line-height: 1.4;
-    }
-
-    .footer-url {
-      margin-top: 10px;
-      padding-top: 8px;
-      border-top: 1px solid #e2e8f0;
-      width: 100%;
-      font-size: 9px;
-      color: #94a3b8;
-    }
-
-    /* Pengaturan Khusus Print Kertas A4 */
-    @media print {
-      body {
-        background: #ffffff;
-        padding: 0;
-      }
-      .toolbar {
-        display: none;
-      }
-      .grid-container {
-        max-width: 100%;
-        gap: 12px;
-      }
-      @page {
-        size: A4 portrait;
-        margin: 10mm;
-      }
-    }
+    .btn-single:hover { background: #f59e0b; color: #0f172a; }
   </style>
 </head>
 <body>
 
   <div class="toolbar">
     <div>
-      <h1>Desain Stiker QR Meja (Meja 01 – 15)</h1>
-      <p>Klik cetak lalu pilih "Save as PDF" untuk dikirim ke percetakan stiker vinyl / laminasi.</p>
+      <h1>Stiker QR Satuan (Meja 01 – Meja 15)</h1>
+      <p>Resolusi tinggi siap kirim ke percetakan untuk di-layout ke lembar A3+.</p>
     </div>
-    <button class="btn-print" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+    <button class="btn-zip" id="btn-download-zip" onclick="downloadAllZip()">
+      📦 Download Semua 15 Gambar (ZIP)
+    </button>
   </div>
 
-  <div class="grid-container" id="cards-grid"></div>
+  <div class="grid" id="cards-grid"></div>
+  <!-- Container tersembunyi untuk generate QR -->
+  <div id="hidden-qr" style="display:none;"></div>
 
   <script>
     const BASE_URL = "https://kasirwarkop168.vercel.app/order.html";
     const TOTAL_MEJA = 15;
     const grid = document.getElementById("cards-grid");
+    const hiddenQr = document.getElementById("hidden-qr");
+    const generatedCanvases = [];
 
-    for (let i = 1; i <= TOTAL_MEJA; i++) {
-      const pad = String(i).padStart(2, "0");
-      const zona = i <= 8 ? "AREA INDOOR" : "AREA OUTDOOR";
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function buildStickerCanvas(num) {
+      const pad = String(num).padStart(2, "0");
+      const zona = num <= 8 ? "AREA INDOOR" : "AREA OUTDOOR";
       const targetUrl = `${BASE_URL}?meja=${pad}`;
 
-      const card = document.createElement("div");
-      card.className = "table-card";
-      card.innerHTML = `
-        <div>
-          <div class="brand-name">Warkop Pancong 168</div>
-          <div class="table-number">MEJA ${pad}</div>
-          <div class="table-zone">${zona}</div>
-        </div>
-
-        <div class="qr-wrapper" id="qr-${pad}"></div>
-
-        <div>
-          <div class="cta-title">SCAN UNTUK PESAN</div>
-          <div class="steps-text">
-            1. Scan QR dengan kamera HP<br/>
-            2. Pilih menu & isi nama<br/>
-            3. Bayar via QRIS atau Cash di kasir
-          </div>
-        </div>
-
-        <div class="footer-url">kasirwarkop168.vercel.app</div>
-      `;
-
-      grid.appendChild(card);
-
-      new QRCode(document.getElementById(`qr-${pad}`), {
+      // 1. Generate QR sementara
+      const tempDiv = document.createElement("div");
+      hiddenQr.appendChild(tempDiv);
+      new QRCode(tempDiv, {
         text: targetUrl,
-        width: 135,
-        height: 135,
+        width: 420,
+        height: 420,
         colorDark: "#0f172a",
         colorLight: "#ffffff",
         correctLevel: QRCode.CorrectLevel.M
       });
+
+      const qrCanvas = tempDiv.querySelector("canvas");
+
+      // 2. Gambar desain kartu resolusi tinggi (850 x 1200 px -> rasio 8.5 x 12 cm)
+      const canvas = document.createElement("canvas");
+      canvas.width = 850;
+      canvas.height = 1200;
+      const ctx = canvas.getContext("2d");
+
+      // Background putih
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Garis bingkai luar (panduan potong)
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 10;
+      roundRect(ctx, 25, 25, 800, 1150, 36);
+      ctx.stroke();
+
+      // Nama Warkop
+      ctx.fillStyle = "#b45309";
+      ctx.font = "800 32px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("WARKOP PANCONG 168", 425, 115);
+
+      // Nomor Meja
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 92px system-ui, -apple-system, sans-serif";
+      ctx.fillText(`MEJA ${pad}`, 425, 215);
+
+      // Zona
+      ctx.fillStyle = "#64748b";
+      ctx.font = "700 30px system-ui, -apple-system, sans-serif";
+      ctx.fillText(zona, 425, 265);
+
+      // Kotak putus-putus QR
+      ctx.save();
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 5;
+      ctx.setLineDash([14, 12]);
+      roundRect(ctx, 185, 315, 480, 480, 32);
+      ctx.stroke();
+      ctx.restore();
+
+      // Tempel QR Code di tengah kotak
+      if (qrCanvas) {
+        ctx.drawImage(qrCanvas, 215, 345, 420, 420);
+      }
+
+      // Judul ajakan scan
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 42px system-ui, -apple-system, sans-serif";
+      ctx.fillText("SCAN UNTUK PESAN", 425, 875);
+
+      // 3 Langkah singkat
+      ctx.fillStyle = "#475569";
+      ctx.font = "500 30px system-ui, -apple-system, sans-serif";
+      ctx.fillText("1. Scan QR dengan kamera HP", 425, 935);
+      ctx.fillText("2. Pilih menu & isi nama", 425, 980);
+      ctx.fillText("3. Bayar via QRIS atau Cash di kasir", 425, 1025);
+
+      // Garis & footer domain
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(90, 1075);
+      ctx.lineTo(760, 1075);
+      ctx.stroke();
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "600 26px system-ui, -apple-system, sans-serif";
+      ctx.fillText("kasirwarkop168.vercel.app", 425, 1125);
+
+      return { pad, canvas };
     }
+
+    // Render semua 15 kartu setelah library siap
+    setTimeout(() => {
+      for (let i = 1; i <= TOTAL_MEJA; i++) {
+        const { pad, canvas } = buildStickerCanvas(i);
+        generatedCanvases.push({ pad, canvas });
+
+        const box = document.createElement("div");
+        box.className = "item-box";
+        box.appendChild(canvas);
+
+        const btn = document.createElement("button");
+        btn.className = "btn-single";
+        btn.textContent = `⬇️ Download Meja_${pad}.png`;
+        btn.onclick = () => {
+          const link = document.createElement("a");
+          link.download = `Meja_${pad}.png`;
+          link.href = canvas.toDataURL("image/png");
+          link.click();
+        };
+
+        box.appendChild(btn);
+        grid.appendChild(box);
+      }
+    }, 100);
+
+    window.downloadAllZip = async () => {
+      const btn = document.getElementById("btn-download-zip");
+      btn.disabled = true;
+      btn.textContent = "Menyiapkan ZIP...";
+
+      const zip = new JSZip();
+      for (const item of generatedCanvases) {
+        const dataUrl = item.canvas.toDataURL("image/png");
+        const base64Data = dataUrl.split(",")[1];
+        zip.file(`Meja_${item.pad}.png`, base64Data, { base64: true });
+      }
+
+      const blob = await zip.generateAsync({ type: "blob" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "QR_Meja_01-15_WarkopPancong168.zip";
+      link.click();
+
+      btn.disabled = false;
+      btn.textContent = "📦 Download Semua 15 Gambar (ZIP)";
+    };
   </script>
 </body>
 </html>
