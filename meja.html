@@ -66,9 +66,14 @@
           <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 animate-ping"></span> Order QR Masuk (Verifikasi)</span>
           <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-500"></span> Terisi / Diproses</span>
         </div>
-        <button onclick="testSound()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg text-slate-300">
-          🔔 Tes Suara Notif
-        </button>
+        <div class="flex gap-2">
+          <button onclick="testSound()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg text-slate-300">
+            🔔 Tes Suara Notif
+          </button>
+          <button onclick="resetTesting()" class="text-xs bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 px-3 py-1.5 rounded-lg text-red-300 font-semibold">
+            🔄 Reset Testing
+          </button>
+        </div>
       </div>
 
       <div class="bg-slate-900/60 border border-dashed border-slate-700 rounded-xl py-2.5 text-center text-xs font-bold tracking-widest text-slate-400 uppercase">
@@ -350,7 +355,7 @@
       const dd = String(now.getDate()).padStart(2, "0");
       const mm = String(now.getMonth() + 1).padStart(2, "0");
       const yyyy = now.getFullYear();
-      const tanggalStr = `${dd}/${mm}/${yyyy}`; // Format persis: "22/11/2026"
+      const tanggalStr = `${dd}/${mm}/${yyyy}`;
       const metodeStr = order.paymentMethod === "QRIS" ? "QRIS" : "Tunai";
 
       // 1. Ambil data monthlyTransactions & products terbaru dari Firebase
@@ -379,7 +384,6 @@
         const matchedProd = prodIndex !== -1 ? prodArray[prodIndex] : null;
         const kategori = matchedProd?.category || "lainnya";
 
-        // Tambahkan baris transaksi sesuai struktur kasir lama
         txArray.push({
           Harga: Number(item.price),
           Kategori: kategori,
@@ -390,7 +394,6 @@
           Tanggal: tanggalStr
         });
 
-        // Potong stok jika produk ditemukan dan punya field stock
         if (matchedProd && typeof matchedProd.stock === "number") {
           prodArray[prodIndex].stock = Math.max(0, matchedProd.stock - Number(item.qty));
         }
@@ -507,6 +510,19 @@
         window.print();
         document.body.classList.remove("printing-qr");
       }, 300);
+    };
+
+    window.resetTesting = async () => {
+      if (!confirm("Hapus semua data qr_orders dan reset status 15 meja ke Kosong?")) return;
+      await Promise.all([
+        set(ref(db, "warkop_data/qr_orders"), null),
+        set(ref(db, "warkop_data/tables"), null)
+      ]);
+      selectedTableId = null;
+      document.getElementById("table-detail-panel").innerHTML = `
+        <p class="text-sm text-slate-400 py-10 text-center">Klik salah satu kotak meja di samping untuk melihat pesanan atau memverifikasi pembayaran.</p>
+      `;
+      alert("Berhasil! Semua 15 meja sudah kembali Kosong.");
     };
   </script>
 </body>
