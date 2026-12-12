@@ -125,24 +125,20 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getDatabase, ref, onValue, push, set, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
-    // ==========================================
-    // GANTI DENGAN CONFIG FIREBASE PROJECT KAMU
-    // ==========================================
     const firebaseConfig = {
-  apiKey: "AIzaSyBcnNJkqXx25d6j3Qgy4Iy-_MmM2HuV6Nk",
-  authDomain: "warkoppancong168-dea1a.firebaseapp.com",
-  databaseURL: "https://warkoppancong168-dea1a-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "warkoppancong168-dea1a",
-  storageBucket: "warkoppancong168-dea1a.firebasestorage.app",
-  messagingSenderId: "588936987499",
-  appId: "1:588936987499:web:4520dadcb7d940d654422e",
-  measurementId: "G-L0BEM1LGVZ"
-};
+      apiKey: "AIzaSyBcnNJkqXx25d6j3Qgy4Iy-_MmM2HuV6Nk",
+      authDomain: "warkoppancong168-dea1a.firebaseapp.com",
+      databaseURL: "https://warkoppancong168-dea1a-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "warkoppancong168-dea1a",
+      storageBucket: "warkoppancong168-dea1a.firebasestorage.app",
+      messagingSenderId: "588936987499",
+      appId: "1:588936987499:web:4520dadcb7d940d654422e",
+      measurementId: "G-L0BEM1LGVZ"
+    };
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    // Baca nomor meja dari URL (?meja=01 s/d ?meja=15)
     const params = new URLSearchParams(window.location.search);
     const rawMeja = parseInt(params.get("meja") || "1", 10);
     const mejaNum = isNaN(rawMeja) || rawMeja < 1 ? 1 : rawMeja;
@@ -160,22 +156,24 @@
     let currentCat = "all";
     let selectedPayment = "CASH";
 
-    // Ambil menu dari node 'menus' di Firebase (atau pakai default jika belum diisi)
-    onValue(ref(db, "menus"), (snapshot) => {
+    const defaultMenus = [
+      { id: "b1", name: "Paket Nongkrong 1 (Pancong Coklat Keju + Kopi Susu Aren)", price: 27000, category: "bundling", desc: "Hemat Rp 3.000", available: true },
+      { id: "b2", name: "Paket Kenyang (Indomie Telur + Pancong Original + Es Teh)", price: 25000, category: "bundling", desc: "Favorit malam hari", available: true },
+      { id: "p1", name: "Pancong Coklat Keju Lumer", price: 15000, category: "pancong", desc: "Bisa request setengah matang", available: true },
+      { id: "p2", name: "Pancong Green Tea Almond", price: 16000, category: "pancong", desc: "Glaze matcha premium", available: true },
+      { id: "p3", name: "Pancong Tiramisu Oreo", price: 16000, category: "pancong", desc: "Topping remahan oreo", available: true },
+      { id: "m1", name: "Es Kopi Susu Gula Aren", price: 15000, category: "minuman", desc: "House blend robusta-arabika", available: true },
+      { id: "m2", name: "Es Teh Manis Jumbo", price: 6000, category: "minuman", desc: "Segar dingin", available: true },
+      { id: "c1", name: "Indomie Goreng Telur Kornet", price: 14000, category: "cemilan", desc: "Porsi mantap", available: true }
+    ];
+
+    onValue(ref(db, "warkop_data/menus"), (snapshot) => {
       const val = snapshot.val();
-      if (val) {
-        menuData = Object.entries(val).map(([id, item]) => ({ id, ...item }));
+      if (val && typeof val === "object") {
+        const list = Array.isArray(val) ? val.filter(Boolean) : Object.entries(val).map(([id, item]) => ({ id, ...item }));
+        menuData = list.length > 0 ? list : defaultMenus;
       } else {
-        menuData = [
-          { id: "b1", name: "Paket Nongkrong 1 (Pancong Coklat Keju + Kopi Susu Aren)", price: 27000, category: "bundling", desc: "Hemat Rp 3.000", available: true },
-          { id: "b2", name: "Paket Kenyang (Indomie Telur + Pancong Original + Es Teh)", price: 25000, category: "bundling", desc: "Favorit malam hari", available: true },
-          { id: "p1", name: "Pancong Coklat Keju Lumer", price: 15000, category: "pancong", desc: "Bisa request setengah matang", available: true },
-          { id: "p2", name: "Pancong Green Tea Almond", price: 16000, category: "pancong", desc: "Glaze matcha premium", available: true },
-          { id: "p3", name: "Pancong Tiramisu Oreo", price: 16000, category: "pancong", desc: "Topping remahan oreo", available: true },
-          { id: "m1", name: "Es Kopi Susu Gula Aren", price: 15000, category: "minuman", desc: "House blend robusta-arabika", available: true },
-          { id: "m2", name: "Es Teh Manis Jumbo", price: 6000, category: "minuman", desc: "Segar dingin", available: true },
-          { id: "c1", name: "Indomie Goreng Telur Kornet", price: 14000, category: "cemilan", desc: "Porsi mantap", available: true }
-        ];
+        menuData = defaultMenus;
       }
       renderMenu();
     });
@@ -190,7 +188,7 @@
     };
 
     window.updateQty = (id, delta) => {
-      const item = menuData.find(m => m.id === id);
+      const item = menuData.find(m => String(m.id) === String(id));
       if (!item) return;
       if (!cart[id]) cart[id] = { ...item, qty: 0 };
       cart[id].qty += delta;
@@ -203,7 +201,7 @@
       const container = document.getElementById("menu-list");
       const filtered = currentCat === "all"
         ? menuData
-        : menuData.filter(m => (m.category || "").toLowerCase() === currentCat);
+        : menuData.filter(m => (m.category || "").toLowerCase().includes(currentCat));
 
       if (filtered.length === 0) {
         container.innerHTML = `<p class="text-center text-slate-400 text-sm py-8">Belum ada menu di kategori ini.</p>`;
@@ -211,14 +209,16 @@
       }
 
       container.innerHTML = filtered.map(item => {
+        const name = item.name || item.nama || "Menu";
+        const price = Number(item.price || item.harga || 0);
         const qty = cart[item.id]?.qty || 0;
-        const isHabis = item.available === false || item.stock === 0;
+        const isHabis = item.available === false || item.stock === 0 || item.stok === 0;
         return `
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex justify-between items-center gap-3 ${isHabis ? 'opacity-50' : ''}">
             <div class="flex-1">
-              <h3 class="font-semibold text-sm text-white leading-snug">${item.name}</h3>
+              <h3 class="font-semibold text-sm text-white leading-snug">${name}</h3>
               ${item.desc ? `<p class="text-[11px] text-slate-400 mt-0.5">${item.desc}</p>` : ""}
-              <p class="text-amber-400 font-bold text-sm mt-1">Rp ${Number(item.price).toLocaleString("id-ID")}</p>
+              <p class="text-amber-400 font-bold text-sm mt-1">Rp ${price.toLocaleString("id-ID")}</p>
             </div>
             <div>
               ${isHabis ? `<span class="text-xs bg-red-500/20 text-red-400 px-2.5 py-1 rounded-lg font-semibold">Habis</span>` :
@@ -238,7 +238,7 @@
     function updateCartBar() {
       const items = Object.values(cart);
       const totalQty = items.reduce((sum, i) => sum + i.qty, 0);
-      const totalPrice = items.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const totalPrice = items.reduce((sum, i) => sum + (Number(i.price || i.harga || 0) * i.qty), 0);
       const bar = document.getElementById("cart-bar");
 
       if (totalQty > 0) {
@@ -272,13 +272,17 @@
 
     window.openCheckout = () => {
       const items = Object.values(cart);
-      const totalPrice = items.reduce((sum, i) => sum + (i.price * i.qty), 0);
-      document.getElementById("checkout-items").innerHTML = items.map(i => `
-        <div class="flex justify-between text-sm">
-          <span class="text-slate-200">${i.qty}x ${i.name}</span>
-          <span class="font-semibold text-white">Rp ${(i.price * i.qty).toLocaleString("id-ID")}</span>
-        </div>
-      `).join("");
+      const totalPrice = items.reduce((sum, i) => sum + (Number(i.price || i.harga || 0) * i.qty), 0);
+      document.getElementById("checkout-items").innerHTML = items.map(i => {
+        const name = i.name || i.nama;
+        const price = Number(i.price || i.harga || 0);
+        return `
+          <div class="flex justify-between text-sm">
+            <span class="text-slate-200">${i.qty}x ${name}</span>
+            <span class="font-semibold text-white">Rp ${(price * i.qty).toLocaleString("id-ID")}</span>
+          </div>
+        `;
+      }).join("");
       document.getElementById("modal-total").textContent = `Rp ${totalPrice.toLocaleString("id-ID")}`;
       document.getElementById("qris-amount").textContent = `Rp ${totalPrice.toLocaleString("id-ID")}`;
       document.getElementById("checkout-modal").classList.remove("hidden");
@@ -297,9 +301,14 @@
       btn.disabled = true;
       btn.textContent = "Mengirim pesanan...";
 
-      const items = Object.values(cart).map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty }));
+      const items = Object.values(cart).map(i => ({
+        id: i.id,
+        name: i.name || i.nama,
+        price: Number(i.price || i.harga || 0),
+        qty: i.qty
+      }));
       const total = items.reduce((sum, i) => sum + (i.price * i.qty), 0);
-      const newOrderRef = push(ref(db, "qr_orders"));
+      const newOrderRef = push(ref(db, "warkop_data/qr_orders"));
 
       try {
         await set(newOrderRef, {
@@ -317,7 +326,7 @@
           createdAt: Date.now()
         });
 
-        await update(ref(db, `tables/${mejaId}`), {
+        await update(ref(db, `warkop_data/tables/${mejaId}`), {
           label: mejaLabel,
           zone: zonaLabel,
           status: "pending_payment",
