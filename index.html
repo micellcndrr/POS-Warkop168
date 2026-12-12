@@ -1126,7 +1126,27 @@
       }
     }
 
-    let monthlyTransactions = JSON.parse(localStorage.getItem('warkop_monthly_tx')) || [];
+    function toArraySafe(val) {
+      if (!val) return [];
+      const arr = Array.isArray(val) ? val : Object.values(val);
+      return arr
+        .filter(item => item && typeof item === 'object' && item.Menu)
+        .map(item => {
+          const harga = Number(item.Harga) || 0;
+          const qty = Number(item.Qty) || 0;
+          const total = (item.Total !== undefined && item.Total !== null && Number(item.Total) > 0)
+            ? Number(item.Total)
+            : (harga * qty);
+          return {
+            ...item,
+            Harga: harga,
+            Qty: qty,
+            Total: total
+          };
+        });
+    }
+
+    let monthlyTransactions = toArraySafe(JSON.parse(localStorage.getItem('warkop_monthly_tx')) || []);
     let monthlyExpenses = JSON.parse(localStorage.getItem('warkop_monthly_exp')) || [];
     let restockLogs = JSON.parse(localStorage.getItem('warkop_restock_logs')) || [];
     let initialCapital = parseFloat(localStorage.getItem('warkop_initial_capital')) || 0;
@@ -1139,12 +1159,6 @@
     let currentHistoryViewMode = 'kasir';
     let opnameDrafts = {};
     let topMenuPeriod = 'month';
-
-    function toArraySafe(val) {
-      if (!val) return [];
-      const arr = Array.isArray(val) ? val : Object.values(val);
-      return arr.filter(item => item && typeof item === 'object' && item.Menu);
-    }
 
     function formatWaNumber(raw) {
       let cleaned = String(raw || '').replace(/\D/g, '');
