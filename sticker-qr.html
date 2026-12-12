@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cetak Stiker QR Meja - Warkop Pancong 168</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 24px;
+    }
+
+    /* Toolbar Atas (Hilang saat di-print) */
+    .toolbar {
+      max-width: 900px;
+      margin: 0 auto 24px auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toolbar h1 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .toolbar p {
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .btn-print {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background: #334155;
+    }
+
+    /* Grid Kartu Meja */
+    .grid-container {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    /* Desain Kartu Stiker Meja Minimalis */
+    .table-card {
+      background: #ffffff;
+      border: 2px solid #0f172a;
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .brand-name {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #b45309;
+      margin-bottom: 4px;
+    }
+
+    .table-number {
+      font-size: 26px;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.1;
+      letter-spacing: -0.5px;
+    }
+
+    .table-zone {
+      font-size: 10px;
+      font-weight: 600;
+      color: #64748b;
+      margin-top: 2px;
+      margin-bottom: 12px;
+    }
+
+    .qr-wrapper {
+      padding: 10px;
+      border: 1.5px dashed #94a3b8;
+      border-radius: 12px;
+      background: #ffffff;
+      margin-bottom: 12px;
+    }
+
+    .cta-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .steps-text {
+      font-size: 10.5px;
+      color: #475569;
+      line-height: 1.4;
+    }
+
+    .footer-url {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+      width: 100%;
+      font-size: 9px;
+      color: #94a3b8;
+    }
+
+    /* Pengaturan Khusus Print Kertas A4 */
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .toolbar {
+        display: none;
+      }
+      .grid-container {
+        max-width: 100%;
+        gap: 12px;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <div>
+      <h1>Desain Stiker QR Meja (Meja 01 – 15)</h1>
+      <p>Klik cetak lalu pilih "Save as PDF" untuk dikirim ke percetakan stiker vinyl / laminasi.</p>
+    </div>
+    <button class="btn-print" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+  </div>
+
+  <div class="grid-container" id="cards-grid"></div>
+
+  <script>
+    const BASE_URL = "https://kasirwarkop168.vercel.app/order.html";
+    const TOTAL_MEJA = 15;
+    const grid = document.getElementById("cards-grid");
+
+    for (let i = 1; i <= TOTAL_MEJA; i++) {
+      const pad = String(i).padStart(2, "0");
+      const zona = i <= 8 ? "AREA INDOOR" : "AREA OUTDOOR";
+      const targetUrl = `${BASE_URL}?meja=${pad}`;
+
+      const card = document.createElement("div");
+      card.className = "table-card";
+      card.innerHTML = `
+        <div>
+          <div class="brand-name">Warkop Pancong 168</div>
+          <div class="table-number">MEJA ${pad}</div>
+          <div class="table-zone">${zona}</div>
+        </div>
+
+        <div class="qr-wrapper" id="qr-${pad}"></div>
+
+        <div>
+          <div class="cta-title">SCAN UNTUK PESAN</div>
+          <div class="steps-text">
+            1. Scan QR dengan kamera HP<br/>
+            2. Pilih menu & isi nama<br/>
+            3. Bayar via QRIS atau Cash di kasir
+          </div>
+        </div>
+
+        <div class="footer-url">kasirwarkop168.vercel.app</div>
+      `;
+
+      grid.appendChild(card);
+
+      new QRCode(document.getElementById(`qr-${pad}`), {
+        text: targetUrl,
+        width: 135,
+        height: 135,
+        colorDark: "#0f172a",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+  </script>
+</body>
+</html>
