@@ -102,7 +102,7 @@
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6 flex flex-wrap justify-between items-end gap-4">
       <div class="flex-1 min-w-[260px]">
         <label class="block text-xs text-slate-400 mb-1">URL Halaman Order Vercel Kamu</label>
-        <input id="base-order-url" type="text" value="https://warkoppancong168.vercel.app/order.html" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+        <input id="base-order-url" type="text" value="https://kasirwarkop168.vercel.app/order.html" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
       </div>
       <div class="flex gap-2">
         <button onclick="generateAllQRs()" class="bg-amber-500 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs">Update Link QR</button>
@@ -118,7 +118,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getDatabase, ref, onValue, update, push, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    import { getDatabase, ref, onValue, update, get, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBcnNJkqXx25d6j3Qgy4Iy-_MmM2HuV6Nk",
@@ -137,10 +137,10 @@
     const TOTAL_TABLES = 15;
     let tablesState = {};
     let qrOrdersState = {};
+    let productsState = [];
     let selectedTableId = null;
     let prevPendingCount = 0;
 
-    // Otomatis isi URL Vercel sesuai domain aktif
     const currentOrigin = window.location.origin;
     if (currentOrigin && currentOrigin.startsWith("http")) {
       document.getElementById("base-order-url").value = `${currentOrigin}/order.html`;
@@ -180,6 +180,12 @@
       osc.stop(ctx.currentTime + 0.28);
     };
 
+    // Pantau products agar kategori & pemotongan stock selalu akurat
+    onValue(ref(db, "warkop_data/products"), (snap) => {
+      const val = snap.val();
+      productsState = Array.isArray(val) ? val : (val ? Object.values(val) : []);
+    });
+
     onValue(ref(db, "warkop_data/tables"), (snap) => {
       tablesState = snap.val() || {};
       renderDenah();
@@ -201,7 +207,6 @@
       }
       prevPendingCount = pending.length;
 
-      // Hitung omzet QR hari ini
       const startOfDay = new Date().setHours(0, 0, 0, 0);
       const todayQr = allOrders
         .filter(o => (o.status === "paid" || o.status === "completed") && (o.paidAt || o.createdAt || 0) >= startOfDay)
@@ -315,7 +320,7 @@
 
           <div class="space-y-2 pt-2">
             ${order.status === "pending" ? `
-              <button onclick="verifikasiBayar('${mejaId}', '${order.orderId}')" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 rounded-xl text-xs transition">
+              <button id="btn-verify-pay" onclick="verifikasiBayar('${mejaId}', '${order.orderId}')" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 rounded-xl text-xs transition">
                 ${verifyText}
               </button>
             ` : `
@@ -331,25 +336,81 @@
       `;
     };
 
+    // =========================================================================
+    // VERIFIKASI BAYAR: SIMPAN KE monthlyTransactions & POTONG stock DI products
+    // =========================================================================
     window.verifikasiBayar = async (mejaId, orderId) => {
       const order = qrOrdersState[orderId];
       if (!order) return;
 
-      await update(ref(db, `warkop_data/qr_orders/${orderId}`), { status: "paid", paidAt: Date.now() });
-      await update(ref(db, `warkop_data/tables/${mejaId}`), { status: "occupied" });
+      const btn = document.getElementById("btn-verify-pay");
+      if (btn) { btn.disabled = true; btn.textContent = "Memproses..."; }
 
-      // Catat juga ke transaksi di dalam warkop_data
-      await set(push(ref(db, "warkop_data/transactions")), {
-        items: order.items,
-        total: order.total,
-        paymentMethod: order.paymentMethod || "CASH",
-        orderSource: "QR_TABLE",
-        table: order.tableLabel,
-        customer: order.customerName,
-        timestamp: Date.now()
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, "0");
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const yyyy = now.getFullYear();
+      const tanggalStr = `${dd}/${mm}/${yyyy}`; // Format persis: "22/11/2026"
+      const metodeStr = order.paymentMethod === "QRIS" ? "QRIS" : "Tunai";
+
+      // 1. Ambil data monthlyTransactions & products terbaru dari Firebase
+      const [txSnap, prodSnap] = await Promise.all([
+        get(ref(db, "warkop_data/monthlyTransactions")),
+        get(ref(db, "warkop_data/products"))
+      ]);
+
+      const rawTx = txSnap.val();
+      const txArray = Array.isArray(rawTx) ? [...rawTx] : (rawTx ? Object.values(rawTx) : []);
+
+      const rawProd = prodSnap.val();
+      const prodArray = Array.isArray(rawProd) ? [...rawProd] : (rawProd ? Object.values(rawProd) : []);
+
+      // Generate NoFaktur sesuai pola kasir lama: INV-YYYYMMDD-XXXX
+      const prefixFaktur = `INV-${yyyy}${mm}${dd}-`;
+      const todayCount = txArray.filter(t => t && String(t.NoFaktur || "").startsWith(prefixFaktur)).length;
+      const noFaktur = `${prefixFaktur}${String(todayCount + 1).padStart(4, "0")}`;
+
+      // 2. Masukkan setiap item pesanan ke monthlyTransactions & potong stock di products
+      order.items.forEach(item => {
+        const prodIndex = prodArray.findIndex(p =>
+          p && (String(p.id) === String(item.id) || (p.name || "").toLowerCase() === (item.name || "").toLowerCase())
+        );
+
+        const matchedProd = prodIndex !== -1 ? prodArray[prodIndex] : null;
+        const kategori = matchedProd?.category || "lainnya";
+
+        // Tambahkan baris transaksi sesuai struktur kasir lama
+        txArray.push({
+          Harga: Number(item.price),
+          Kategori: kategori,
+          Menu: item.name,
+          Metode: metodeStr,
+          NoFaktur: noFaktur,
+          Qty: Number(item.qty),
+          Tanggal: tanggalStr
+        });
+
+        // Potong stok jika produk ditemukan dan punya field stock
+        if (matchedProd && typeof matchedProd.stock === "number") {
+          prodArray[prodIndex].stock = Math.max(0, matchedProd.stock - Number(item.qty));
+        }
       });
 
-      printReceipt(order);
+      // 3. Simpan perubahan ke Firebase secara bersamaan
+      await Promise.all([
+        set(ref(db, "warkop_data/monthlyTransactions"), txArray),
+        set(ref(db, "warkop_data/products"), prodArray),
+        update(ref(db, `warkop_data/qr_orders/${orderId}`), {
+          status: "paid",
+          paidAt: Date.now(),
+          noFaktur: noFaktur
+        }),
+        update(ref(db, `warkop_data/tables/${mejaId}`), {
+          status: "occupied"
+        })
+      ]);
+
+      printReceipt({ ...order, noFaktur });
     };
 
     window.kosongkanMeja = async (mejaId, orderId) => {
@@ -374,9 +435,10 @@
           <span>${timeStr}</span>
         </div>
         <div style="margin-bottom:6px;">
+          ${order.noFaktur ? `<div>Faktur : ${order.noFaktur}</div>` : ""}
           <div>Lokasi : <strong>${order.tableLabel || "-"}</strong></div>
           <div>Nama   : ${order.customerName || "-"}</div>
-          <div>Bayar  : <strong>${order.paymentMethod || "CASH"} (LUNAS)</strong></div>
+          <div>Bayar  : <strong>${order.paymentMethod === "QRIS" ? "QRIS" : "Tunai"} (LUNAS)</strong></div>
           ${order.note ? `<div>Catatan: ${order.note}</div>` : ""}
         </div>
         <div style="border-top:1px dashed #000; border-bottom:1px dashed #000; padding:6px 0; margin-bottom:6px;">
