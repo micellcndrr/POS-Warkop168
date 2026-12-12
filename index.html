@@ -216,6 +216,9 @@
       .owner-report-toolbar { grid-template-columns: repeat(2, 1fr); }
     }
 
+    /* =================================================================
+       STYLING KHUSUS CETAK STRUK THERMAL 58MM (ANTI-TERPOTONG)
+       ================================================================= */
     #receiptPrintArea { display: none; }
     @media print {
       @page {
@@ -226,19 +229,31 @@
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
+        height: auto !important;
+        overflow: visible !important;
       }
       body * { visibility: hidden; }
-      #receiptPrintArea, #receiptPrintArea * { visibility: visible; }
+      #receiptPrintArea, #receiptPrintArea * {
+        visibility: visible;
+        font-family: 'Courier New', Courier, monospace !important;
+      }
       #receiptPrintArea {
         display: block !important;
-        position: absolute; left: 0; top: 0; width: 58mm;
-        padding: 3mm 2mm; font-family: 'Courier New', Courier, monospace;
-        font-size: 10px; color: #000; background: #fff; line-height: 1.25;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 48mm; /* Area cetak efektif kertas 58mm agar kanan tidak terpotong */
+        padding: 2mm 1.5mm;
+        font-size: 10.5px;
+        color: #000;
+        background: #fff;
+        line-height: 1.3;
       }
       .receipt-header, .receipt-footer { text-align: center; }
       .receipt-divider { border-top: 1px dashed #000; margin: 5px 0; }
-      .receipt-row { display: flex; justify-content: space-between; margin-bottom: 2px; }
-      .receipt-item-title { font-weight: bold; margin-top: 3px; }
+      .receipt-divider-double { border-top: 2px double #000; margin: 5px 0; }
+      .receipt-row { display: flex; justify-content: space-between; gap: 4px; margin-bottom: 2px; }
+      .receipt-item-title { font-weight: bold; margin-top: 4px; }
     }
   </style>
 </head>
@@ -1097,11 +1112,9 @@
     let localStoredProducts = JSON.parse(localStorage.getItem('warkop_products'));
     let products = (localStoredProducts && localStoredProducts.length > 0) ? localStoredProducts : [...DEFAULT_PRODUCTS];
 
-    // Load keranjang aktif dari localStorage saat halaman pertama kali dibuka (Anti-Refresh instan)
     let cart = JSON.parse(localStorage.getItem('warkop_active_cart')) || [];
     let hasSyncedInitialCart = false;
 
-    // Simpan keranjang aktif ke localStorage + Firebase Cloud
     function saveActiveCart() {
       localStorage.setItem('warkop_active_cart', JSON.stringify(cart));
       if (isCloudReady && db) {
@@ -1145,7 +1158,6 @@
       return new Date().toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
     }
 
-    // NOMOR FAKTUR LANJUT TERUS LINTAS HARI DALAM BULAN BERJALAN (TIDAK RESET KE 1 SETIAP GANTI HARI)
     function generateNextInvoiceNumber() {
       const now = new Date();
       const yyyy = now.getFullYear();
@@ -1301,7 +1313,6 @@
         }
       });
 
-      // Sinkronisasi keranjang aktif dari Cloud (Anti-Refresh, Anti Clear-Cache & Anti Ganti Tab)
       db.ref('warkop_data/activeCart').on('value', (snapshot) => {
         const raw = snapshot.val();
         if (!hasSyncedInitialCart) {
@@ -1699,10 +1710,14 @@
       }
     }
 
+    /* =================================================================
+       FORMAT CETAK STRUK THERMAL 58MM (TRANSAKSI & CETAK ULANG)
+       ================================================================= */
     function buildAndPrintReceipt(itemsList, method, invoiceNo, dateObj, cashAmount = 0, changeAmount = 0) {
       const printArea = document.getElementById('receiptPrintArea');
       const dateStr = dateObj.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
       const timeStr = dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      const cashierName = (localStorage.getItem('warkop_last_cashier_name') || '').trim() || 'Kasir Warkop';
       
       const totalItemCount = itemsList.reduce((sum, item) => sum + item.qty, 0);
       const subtotal = itemsList.reduce((sum, item) => sum + (item.price * item.qty), 0);
@@ -1714,7 +1729,7 @@
           <div class="receipt-item-title">${item.name}</div>
           <div class="receipt-row">
             <span>${item.qty} x ${item.price.toLocaleString('id-ID')}</span>
-            <span>Rp ${itemSubtotal.toLocaleString('id-ID')}</span>
+            <span>${itemSubtotal.toLocaleString('id-ID')}</span>
           </div>
         `;
       });
@@ -1723,27 +1738,23 @@
         <div class="receipt-header">
           <h2 style="font-size:13px; font-weight:bold; margin-bottom:2px;">WARKOP PANCONG 168</h2>
           <p style="font-size:9px;">Kopi, Pancong Lumer & Hangout</p>
-          <p style="font-size:9px;">Jl. Raya Depok No. 168</p>
-          <p style="font-size:9px;">Telp/WA: 081510222645</p>
+          <p style="font-size:9px;">Grand Depok City, Depok</p>
+          <p style="font-size:9px;">WA: 0815-1022-2645</p>
         </div>
         
-        <div class="receipt-divider"></div>
+        <div class="receipt-divider-double"></div>
         
         <div class="receipt-row">
-          <span>No. Faktur:</span>
+          <span>Nota</span>
           <span style="font-weight:bold;">${invoiceNo}</span>
         </div>
         <div class="receipt-row">
-          <span>Tanggal   :</span>
-          <span>${dateStr}</span>
+          <span>Waktu</span>
+          <span>${dateStr} ${timeStr}</span>
         </div>
         <div class="receipt-row">
-          <span>Waktu     :</span>
-          <span>${timeStr}</span>
-        </div>
-        <div class="receipt-row">
-          <span>Kasir     :</span>
-          <span>Kasir Warkop</span>
+          <span>Kasir</span>
+          <span>${cashierName}</span>
         </div>
 
         <div class="receipt-divider"></div>
@@ -1751,48 +1762,50 @@
         <div class="receipt-divider"></div>
 
         <div class="receipt-row">
-          <span>Total Qty</span>
-          <span>${totalItemCount} Item</span>
+          <span>Total Item</span>
+          <span>${totalItemCount} Porsi</span>
         </div>
-        <div class="receipt-row">
-          <span>Subtotal</span>
-          <span>Rp ${subtotal.toLocaleString('id-ID')}</span>
-        </div>
-        <div class="receipt-row">
-          <span>Diskon</span>
-          <span>Rp 0</span>
-        </div>
-        
-        <div class="receipt-divider"></div>
-        
-        <div class="receipt-row" style="font-weight:bold; font-size:11px;">
+        <div class="receipt-row" style="font-weight:bold; font-size:12px; margin-top:2px;">
           <span>TOTAL</span>
           <span>Rp ${subtotal.toLocaleString('id-ID')}</span>
         </div>
         <div class="receipt-row">
-          <span>Metode Bayar</span>
+          <span>Metode</span>
           <span>${method}</span>
         </div>
         ${method === 'Tunai' && cashAmount > 0 ? `
         <div class="receipt-row">
-          <span>Uang Tunai</span>
+          <span>Bayar</span>
           <span>Rp ${cashAmount.toLocaleString('id-ID')}</span>
         </div>
         <div class="receipt-row">
-          <span>Kembalian</span>
+          <span>Kembali</span>
           <span>Rp ${changeAmount.toLocaleString('id-ID')}</span>
         </div>
         ` : ''}
 
         <div class="receipt-divider"></div>
 
+        <div class="receipt-row">
+          <span>Wi-Fi</span>
+          <span>Warkop168_Guest</span>
+        </div>
+        <div class="receipt-row">
+          <span>Pass</span>
+          <span>pancong168</span>
+        </div>
+
+        <div class="receipt-divider-double"></div>
+
         <div class="receipt-footer">
-          <p style="margin-top:4px;">Terima kasih atas kunjungan Anda!</p>
-          <p>Kritik & Saran: 081510222645</p>
+          <p style="font-weight:bold;">Terima kasih sudah mampir!</p>
+          <p style="font-size:9px;">IG: @warkoppancong168</p>
         </div>
       `;
 
-      window.print();
+      setTimeout(() => {
+        window.print();
+      }, 150);
     }
 
     function reprintTransactionRow(originalIndex) {
@@ -1822,7 +1835,7 @@
           <div class="receipt-item-title">${item.name}</div>
           <div class="receipt-row">
             <span>${item.qty} x ${item.price.toLocaleString('id-ID')}</span>
-            <span>Rp ${itemSubtotal.toLocaleString('id-ID')}</span>
+            <span>${itemSubtotal.toLocaleString('id-ID')}</span>
           </div>
         `;
       });
@@ -1830,28 +1843,27 @@
       printArea.innerHTML = `
         <div class="receipt-header">
           <h2 style="font-size:13px; font-weight:bold; margin-bottom:2px;">WARKOP PANCONG 168</h2>
-          <p style="font-size:9px;">Kopi, Pancong Lumer & Hangout</p>
-          <p style="font-size:9px;">Jl. Raya Depok No. 168</p>
-          <p style="font-size:9px;">Telp/WA: 081510222645</p>
-          <p style="font-size:9px; font-weight:bold; margin-top:2px;">[CETAK ULANG FAKTUR]</p>
+          <p style="font-size:9px;">Grand Depok City, Depok</p>
+          <p style="font-size:9px; font-weight:bold; margin-top:2px;">[CETAK ULANG NOTA]</p>
         </div>
-        <div class="receipt-divider"></div>
-        <div class="receipt-row"><span>No. Faktur:</span><span style="font-weight:bold;">${invoiceNo || '-'}</span></div>
-        <div class="receipt-row"><span>Tanggal   :</span><span>${matched[0].Tanggal}</span></div>
-        <div class="receipt-row"><span>Waktu     :</span><span>${matched[0].Waktu || '-'}</span></div>
+        <div class="receipt-divider-double"></div>
+        <div class="receipt-row"><span>Nota</span><span style="font-weight:bold;">${invoiceNo || '-'}</span></div>
+        <div class="receipt-row"><span>Waktu</span><span>${matched[0].Tanggal} ${matched[0].Waktu || ''}</span></div>
         <div class="receipt-divider"></div>
         ${itemsHtml}
         <div class="receipt-divider"></div>
-        <div class="receipt-row"><span>Total Qty</span><span>${totalItemCount} Item</span></div>
-        <div class="receipt-row" style="font-weight:bold; font-size:11px;"><span>TOTAL</span><span>Rp ${subtotal.toLocaleString('id-ID')}</span></div>
-        <div class="receipt-row"><span>Metode Bayar</span><span>${method}</span></div>
-        <div class="receipt-divider"></div>
+        <div class="receipt-row"><span>Total Item</span><span>${totalItemCount} Porsi</span></div>
+        <div class="receipt-row" style="font-weight:bold; font-size:12px;"><span>TOTAL</span><span>Rp ${subtotal.toLocaleString('id-ID')}</span></div>
+        <div class="receipt-row"><span>Metode</span><span>${method}</span></div>
+        <div class="receipt-divider-double"></div>
         <div class="receipt-footer">
-          <p style="margin-top:4px;">Terima kasih atas kunjungan Anda!</p>
+          <p style="font-weight:bold;">Terima kasih sudah mampir!</p>
         </div>
       `;
 
-      window.print();
+      setTimeout(() => {
+        window.print();
+      }, 150);
     }
 
     function deleteTransactionRow(originalIndex) {
@@ -2231,7 +2243,9 @@
         <div class="receipt-divider"></div>
         <div class="receipt-footer"><p>Warkop Pancong 168</p></div>
       `;
-      window.print();
+      setTimeout(() => {
+        window.print();
+      }, 150);
     }
 
     /* =================================================================
@@ -2725,7 +2739,9 @@
         <div class="receipt-divider"></div>
         <div class="receipt-footer"><p>Warkop Pancong 168</p></div>
       `;
-      window.print();
+      setTimeout(() => {
+        window.print();
+      }, 150);
     }
 
     /* FORECAST PENJUALAN (KHUSUS OWNER) */
@@ -3314,71 +3330,70 @@
     renderMenuFilter();
     updateCart();
   </script>
-<!-- ============================================================ -->
-<!-- TOMBOL SHORTCUT & NOTIFIKASI REAL-TIME MONITOR 15 MEJA       -->
-<!-- ============================================================ -->
-<a href="./meja.html" target="_blank" id="btn-monitor-meja"
-   style="position:fixed; bottom:20px; left:20px; z-index:9999; display:flex; align-items:center; gap:10px; background:#f59e0b; color:#090d16; font-family:system-ui,sans-serif; font-weight:800; font-size:13px; padding:12px 18px; border-radius:999px; text-decoration:none; box-shadow:0 10px 25px rgba(0,0,0,0.45); border:2px solid #fef3c7; transition:transform 0.2s;">
-  <span>🗺️ Monitor 15 Meja</span>
-  <span id="badge-meja-masuk" style="display:none; background:#dc2626; color:#fff; font-size:11px; font-weight:900; padding:2px 8px; border-radius:999px;">0</span>
-</a>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+  <!-- ============================================================ -->
+  <!-- TOMBOL SHORTCUT & NOTIFIKASI REAL-TIME MONITOR 15 MEJA       -->
+  <!-- ============================================================ -->
+  <a href="./meja.html" target="_blank" id="btn-monitor-meja"
+     style="position:fixed; bottom:20px; left:20px; z-index:9999; display:flex; align-items:center; gap:10px; background:#f59e0b; color:#090d16; font-family:system-ui,sans-serif; font-weight:800; font-size:13px; padding:12px 18px; border-radius:999px; text-decoration:none; box-shadow:0 10px 25px rgba(0,0,0,0.45); border:2px solid #fef3c7; transition:transform 0.2s;">
+    <span>🗺️ Monitor 15 Meja</span>
+    <span id="badge-meja-masuk" style="display:none; background:#dc2626; color:#fff; font-size:11px; font-weight:900; padding:2px 8px; border-radius:999px;">0</span>
+  </a>
 
-  const qrWidgetConfig = {
-    apiKey: "AIzaSyBcnNJkqXx25d6j3Qgy4Iy-_MmM2HuV6Nk",
-    authDomain: "warkoppancong168-dea1a.firebaseapp.com",
-    databaseURL: "https://warkoppancong168-dea1a-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "warkoppancong168-dea1a",
-    storageBucket: "warkoppancong168-dea1a.firebasestorage.app",
-    messagingSenderId: "588936987499",
-    appId: "1:588936987499:web:4520dadcb7d940d654422e"
-  };
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
-  // Menggunakan nama instance terpisah agar tidak bentrok dengan Firebase di kasir lama
-  const widgetApp = initializeApp(qrWidgetConfig, "qrMonitorWidget");
-  const widgetDb = getDatabase(widgetApp);
+    const qrWidgetConfig = {
+      apiKey: "AIzaSyBcnNJkqXx25d6j3Qgy4Iy-_MmM2HuV6Nk",
+      authDomain: "warkoppancong168-dea1a.firebaseapp.com",
+      databaseURL: "https://warkoppancong168-dea1a-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "warkoppancong168-dea1a",
+      storageBucket: "warkoppancong168-dea1a.firebasestorage.app",
+      messagingSenderId: "588936987499",
+      appId: "1:588936987499:web:4520dadcb7d940d654422e"
+    };
 
-  let lastPending = 0;
+    const widgetApp = initializeApp(qrWidgetConfig, "qrMonitorWidget");
+    const widgetDb = getDatabase(widgetApp);
 
-  function playOrderDing() {
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      osc.frequency.setValueAtTime(1100, ctx.currentTime + 0.12);
-      gain.gain.setValueAtTime(0.25, ctx.currentTime);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.28);
-    } catch (e) {}
-  }
+    let lastPending = 0;
 
-  onValue(ref(widgetDb, "warkop_data/qr_orders"), (snap) => {
-    const data = snap.val() || {};
-    const pendingCount = Object.values(data).filter(o => o && o.status === "pending").length;
-    const badge = document.getElementById("badge-meja-masuk");
-    const btn = document.getElementById("btn-monitor-meja");
-
-    if (pendingCount > 0) {
-      badge.textContent = `${pendingCount} Baru`;
-      badge.style.display = "inline-block";
-      btn.style.background = "#ef4444";
-      btn.style.color = "#ffffff";
-      if (pendingCount > lastPending) playOrderDing();
-    } else {
-      badge.style.display = "none";
-      btn.style.background = "#f59e0b";
-      btn.style.color = "#090d16";
+    function playOrderDing() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(1100, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.28);
+      } catch (e) {}
     }
-    lastPending = pendingCount;
-  });
-</script>
-  
+
+    onValue(ref(widgetDb, "warkop_data/qr_orders"), (snap) => {
+      const data = snap.val() || {};
+      const pendingCount = Object.values(data).filter(o => o && o.status === "pending").length;
+      const badge = document.getElementById("badge-meja-masuk");
+      const btn = document.getElementById("btn-monitor-meja");
+
+      if (pendingCount > 0) {
+        badge.textContent = `${pendingCount} Baru`;
+        badge.style.display = "inline-block";
+        btn.style.background = "#ef4444";
+        btn.style.color = "#ffffff";
+        if (pendingCount > lastPending) playOrderDing();
+      } else {
+        badge.style.display = "none";
+        btn.style.background = "#f59e0b";
+        btn.style.color = "#090d16";
+      }
+      lastPending = pendingCount;
+    });
+  </script>
 </body>
 </html>
