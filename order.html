@@ -26,18 +26,14 @@
     </div>
   </header>
 
-  <!-- Filter Kategori -->
+  <!-- Filter Kategori Dinamis (Otomatis ikut kategori dari database) -->
   <div id="category-tabs" class="flex gap-2 overflow-x-auto no-scrollbar px-4 py-3 bg-slate-900/60 border-b border-slate-800 sticky top-[61px] z-20">
     <button onclick="filterMenu('all', this)" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-500 text-slate-950 whitespace-nowrap">Semua Menu</button>
-    <button onclick="filterMenu('bundling', this)" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">🔥 Paket Hemat</button>
-    <button onclick="filterMenu('pancong', this)" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Pancong</button>
-    <button onclick="filterMenu('minuman', this)" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Minuman</button>
-    <button onclick="filterMenu('cemilan', this)" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Mie & Cemilan</button>
   </div>
 
   <!-- Daftar Menu -->
   <main id="menu-list" class="p-4 grid grid-cols-1 gap-3 max-w-lg mx-auto">
-    <p class="text-center text-slate-400 text-sm py-10">Memuat daftar menu...</p>
+    <p class="text-center text-slate-400 text-sm py-10">Memuat daftar menu dari database...</p>
   </main>
 
   <!-- Floating Cart Bar -->
@@ -90,11 +86,11 @@
         </div>
       </div>
 
-      <!-- Box QRIS (Muncul jika pilih QRIS) -->
+      <!-- Box QRIS (Otomatis ambil qris.warkop.JPG dari Firebase) -->
       <div id="qris-box" class="hidden bg-white text-slate-900 rounded-xl p-4 mb-4 text-center">
         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">QRIS Warkop Pancong 168</p>
         <p class="text-xl font-extrabold text-slate-950 my-1" id="qris-amount">Rp 0</p>
-        <img src="./qris-warkop.png" onerror="this.src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=QRIS-WARKOP-PANCONG-168'" alt="QRIS Warkop Pancong 168" class="w-44 h-44 mx-auto object-contain border border-slate-200 rounded-lg p-1.5" />
+        <img id="qris-img" src="./qris.warkop.JPG" alt="QRIS Warkop Pancong 168" class="w-48 h-48 mx-auto object-contain border border-slate-200 rounded-lg p-1.5" />
         <p class="text-[11px] text-slate-600 mt-2 leading-relaxed">
           Scan & selesaikan pembayaran sesuai nominal di atas, lalu klik tombol kirim dan tunjukkan bukti ke kasir.
         </p>
@@ -156,39 +152,64 @@
     let currentCat = "all";
     let selectedPayment = "CASH";
 
-    const defaultMenus = [
-      { id: "b1", name: "Paket Nongkrong 1 (Pancong Coklat Keju + Kopi Susu Aren)", price: 27000, category: "bundling", desc: "Hemat Rp 3.000", available: true },
-      { id: "b2", name: "Paket Kenyang (Indomie Telur + Pancong Original + Es Teh)", price: 25000, category: "bundling", desc: "Favorit malam hari", available: true },
-      { id: "p1", name: "Pancong Coklat Keju Lumer", price: 15000, category: "pancong", desc: "Bisa request setengah matang", available: true },
-      { id: "p2", name: "Pancong Green Tea Almond", price: 16000, category: "pancong", desc: "Glaze matcha premium", available: true },
-      { id: "p3", name: "Pancong Tiramisu Oreo", price: 16000, category: "pancong", desc: "Topping remahan oreo", available: true },
-      { id: "m1", name: "Es Kopi Susu Gula Aren", price: 15000, category: "minuman", desc: "House blend robusta-arabika", available: true },
-      { id: "m2", name: "Es Teh Manis Jumbo", price: 6000, category: "minuman", desc: "Segar dingin", available: true },
-      { id: "c1", name: "Indomie Goreng Telur Kornet", price: 14000, category: "cemilan", desc: "Porsi mantap", available: true }
-    ];
+    // Ambil URL gambar QRIS langsung dari warkop_data/qrisUrl ("qris.warkop.JPG")
+    onValue(ref(db, "warkop_data/qrisUrl"), (snap) => {
+      const url = snap.val();
+      if (url) {
+        document.getElementById("qris-img").src = url.startsWith("http") ? url : `./${url}`;
+      }
+    });
 
-    onValue(ref(db, "warkop_data/menus"), (snapshot) => {
+    // Ambil daftar produk langsung dari warkop_data/products
+    onValue(ref(db, "warkop_data/products"), (snapshot) => {
       const val = snapshot.val();
       if (val && typeof val === "object") {
-        const list = Array.isArray(val) ? val.filter(Boolean) : Object.entries(val).map(([id, item]) => ({ id, ...item }));
-        menuData = list.length > 0 ? list : defaultMenus;
+        const rawList = Array.isArray(val)
+          ? val.map((item, idx) => item ? { _key: String(idx), ...item } : null).filter(Boolean)
+          : Object.entries(val).map(([key, item]) => ({ _key: key, ...item }));
+
+        menuData = rawList.map((item) => {
+          const stokVal = item.stock ?? item.stok ?? item.qty ?? null;
+          return {
+            id: String(item.id ?? item._key),
+            name: item.name || item.nama || item.productName || item.title || "Menu",
+            price: Number(item.price ?? item.harga ?? item.sellPrice ?? item.hargaJual ?? 0),
+            category: String(item.category || item.kategori || "Lainnya").trim(),
+            desc: item.desc || item.deskripsi || item.note || "",
+            stock: stokVal,
+            available: item.available !== false && item.active !== false && (stokVal === null || Number(stokVal) > 0)
+          };
+        });
+
+        buildCategoryTabs();
+        renderMenu();
       } else {
-        menuData = defaultMenus;
+        document.getElementById("menu-list").innerHTML = `<p class="text-center text-slate-400 text-sm py-10">Data products kosong di Firebase.</p>`;
       }
-      renderMenu();
     });
+
+    function buildCategoryTabs() {
+      const tabsEl = document.getElementById("category-tabs");
+      const uniqueCats = [...new Set(menuData.map(m => m.category).filter(Boolean))];
+      let html = `<button onclick="filterMenu('all', this)" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-500 text-slate-950 whitespace-nowrap">Semua Menu</button>`;
+      uniqueCats.forEach(cat => {
+        const safeCat = cat.replace(/'/g, "\\'");
+        html += `<button onclick="filterMenu('${safeCat}', this)" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap capitalize">${cat}</button>`;
+      });
+      tabsEl.innerHTML = html;
+    }
 
     window.filterMenu = (cat, btnEl) => {
       currentCat = cat;
       document.querySelectorAll(".cat-btn").forEach(btn => {
-        btn.className = "cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap";
+        btn.className = "cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap capitalize";
       });
-      btnEl.className = "cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-500 text-slate-950 whitespace-nowrap";
+      btnEl.className = "cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-500 text-slate-950 whitespace-nowrap capitalize";
       renderMenu();
     };
 
     window.updateQty = (id, delta) => {
-      const item = menuData.find(m => String(m.id) === String(id));
+      const item = menuData.find(m => m.id === String(id));
       if (!item) return;
       if (!cart[id]) cart[id] = { ...item, qty: 0 };
       cart[id].qty += delta;
@@ -201,7 +222,7 @@
       const container = document.getElementById("menu-list");
       const filtered = currentCat === "all"
         ? menuData
-        : menuData.filter(m => (m.category || "").toLowerCase().includes(currentCat));
+        : menuData.filter(m => m.category.toLowerCase() === currentCat.toLowerCase());
 
       if (filtered.length === 0) {
         container.innerHTML = `<p class="text-center text-slate-400 text-sm py-8">Belum ada menu di kategori ini.</p>`;
@@ -209,16 +230,16 @@
       }
 
       container.innerHTML = filtered.map(item => {
-        const name = item.name || item.nama || "Menu";
-        const price = Number(item.price || item.harga || 0);
         const qty = cart[item.id]?.qty || 0;
-        const isHabis = item.available === false || item.stock === 0 || item.stok === 0;
+        const isHabis = !item.available;
         return `
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex justify-between items-center gap-3 ${isHabis ? 'opacity-50' : ''}">
             <div class="flex-1">
-              <h3 class="font-semibold text-sm text-white leading-snug">${name}</h3>
+              <div class="flex items-center gap-2">
+                <h3 class="font-semibold text-sm text-white leading-snug">${item.name}</h3>
+              </div>
               ${item.desc ? `<p class="text-[11px] text-slate-400 mt-0.5">${item.desc}</p>` : ""}
-              <p class="text-amber-400 font-bold text-sm mt-1">Rp ${price.toLocaleString("id-ID")}</p>
+              <p class="text-amber-400 font-bold text-sm mt-1">Rp ${item.price.toLocaleString("id-ID")}</p>
             </div>
             <div>
               ${isHabis ? `<span class="text-xs bg-red-500/20 text-red-400 px-2.5 py-1 rounded-lg font-semibold">Habis</span>` :
@@ -238,7 +259,7 @@
     function updateCartBar() {
       const items = Object.values(cart);
       const totalQty = items.reduce((sum, i) => sum + i.qty, 0);
-      const totalPrice = items.reduce((sum, i) => sum + (Number(i.price || i.harga || 0) * i.qty), 0);
+      const totalPrice = items.reduce((sum, i) => sum + (i.price * i.qty), 0);
       const bar = document.getElementById("cart-bar");
 
       if (totalQty > 0) {
@@ -272,17 +293,13 @@
 
     window.openCheckout = () => {
       const items = Object.values(cart);
-      const totalPrice = items.reduce((sum, i) => sum + (Number(i.price || i.harga || 0) * i.qty), 0);
-      document.getElementById("checkout-items").innerHTML = items.map(i => {
-        const name = i.name || i.nama;
-        const price = Number(i.price || i.harga || 0);
-        return `
-          <div class="flex justify-between text-sm">
-            <span class="text-slate-200">${i.qty}x ${name}</span>
-            <span class="font-semibold text-white">Rp ${(price * i.qty).toLocaleString("id-ID")}</span>
-          </div>
-        `;
-      }).join("");
+      const totalPrice = items.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      document.getElementById("checkout-items").innerHTML = items.map(i => `
+        <div class="flex justify-between text-sm">
+          <span class="text-slate-200">${i.qty}x ${i.name}</span>
+          <span class="font-semibold text-white">Rp ${(i.price * i.qty).toLocaleString("id-ID")}</span>
+        </div>
+      `).join("");
       document.getElementById("modal-total").textContent = `Rp ${totalPrice.toLocaleString("id-ID")}`;
       document.getElementById("qris-amount").textContent = `Rp ${totalPrice.toLocaleString("id-ID")}`;
       document.getElementById("checkout-modal").classList.remove("hidden");
@@ -303,11 +320,12 @@
 
       const items = Object.values(cart).map(i => ({
         id: i.id,
-        name: i.name || i.nama,
-        price: Number(i.price || i.harga || 0),
+        name: i.name,
+        price: i.price,
         qty: i.qty
       }));
       const total = items.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const now = Date.now();
       const newOrderRef = push(ref(db, "warkop_data/qr_orders"));
 
       try {
@@ -323,7 +341,7 @@
           items,
           total,
           status: "pending",
-          createdAt: Date.now()
+          createdAt: now
         });
 
         await update(ref(db, `warkop_data/tables/${mejaId}`), {
@@ -331,7 +349,11 @@
           zone: zonaLabel,
           status: "pending_payment",
           activeOrderId: newOrderRef.key,
-          updatedAt: Date.now()
+          updatedAt: now
+        });
+
+        await update(ref(db, "warkop_data"), {
+          lastOrderTime: now
         });
 
         const msg = selectedPayment === "QRIS"
