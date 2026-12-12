@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Order Meja - Warkop Pancong 168</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="pb-28">
+
+  <!-- Header Sticky -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex justify-between items-center">
+    <div>
+      <h1 class="font-bold text-base text-amber-400">Warkop Pancong 168</h1>
+      <p class="text-xs text-slate-400">Pesan langsung dari meja tanpa antre</p>
+    </div>
+    <div class="text-right">
+      <div id="badge-meja" class="bg-amber-500/20 border border-amber-500 text-amber-300 font-bold px-3 py-1 rounded-lg text-sm">
+        Meja --
+      </div>
+      <div id="badge-zona" class="text-[10px] text-slate-400 mt-0.5">Area Indoor</div>
+    </div>
+  </header>
+
+  <!-- Filter Kategori -->
+  <div id="category-tabs" class="flex gap-2 overflow-x-auto no-scrollbar px-4 py-3 bg-slate-900/60 border-b border-slate-800 sticky top-[61px] z-20">
+    <button onclick="filterMenu('all', this)" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-500 text-slate-950 whitespace-nowrap">Semua Menu</button>
+    <button onclick="filterMenu('bundling', this)" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">🔥 Paket Hemat</button>
+    <button onclick="filterMenu('pancong', this)" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Pancong</button>
+    <button onclick="filterMenu('minuman', this)" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Minuman</button>
+    <button onclick="filterMenu('cemilan', this)" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Mie & Cemilan</button>
+  </div>
+
+  <!-- Daftar Menu -->
+  <main id="menu-list" class="p-4 grid grid-cols-1 gap-3 max-w-lg mx-auto">
+    <p class="text-center text-slate-400 text-sm py-10">Memuat daftar menu...</p>
+  </main>
+
+  <!-- Floating Cart Bar -->
+  <div id="cart-bar" class="hidden fixed bottom-4 inset-x-4 z-40 max-w-lg mx-auto">
+    <button onclick="openCheckout()" class="w-full bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold py-3.5 px-4 rounded-xl shadow-xl flex justify-between items-center transition">
+      <span id="cart-count" class="bg-slate-950/20 px-2.5 py-0.5 rounded-md text-xs font-extrabold">0 Item</span>
+      <span class="text-sm">Lanjut Pembayaran</span>
+      <span id="cart-total" class="text-sm font-extrabold">Rp 0</span>
+    </button>
+  </div>
+
+  <!-- Modal Checkout -->
+  <div id="checkout-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center">
+    <div class="bg-slate-900 border-t sm:border border-slate-700 w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4">
+        <div>
+          <h2 class="font-bold text-lg text-white">Konfirmasi Pesanan</h2>
+          <p class="text-xs text-amber-400 font-semibold" id="modal-meja">Meja 01</p>
+        </div>
+        <button onclick="closeCheckout()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 text-lg flex items-center justify-center">&times;</button>
+      </div>
+
+      <!-- Ringkasan Item -->
+      <div id="checkout-items" class="space-y-2.5 mb-4 border-y border-slate-800 py-3"></div>
+
+      <!-- Data Pemesan -->
+      <div class="space-y-3 mb-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nama Pemesan *</label>
+          <input id="cust-name" type="text" placeholder="Masukkan nama kamu..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Catatan Pesanan (Opsional)</label>
+          <input id="cust-note" type="text" placeholder="Contoh: Pancong setengah matang, es dikit" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+        </div>
+      </div>
+
+      <!-- Pilihan Metode Pembayaran -->
+      <div class="mb-4">
+        <label class="block text-xs text-slate-400 mb-2">Pilih Metode Pembayaran *</label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="pay-cash-btn" onclick="selectPayment('CASH')" class="border-2 border-amber-500 bg-amber-500/15 text-amber-300 rounded-xl p-3 text-left transition">
+            <div class="font-bold text-sm">💵 Cash di Kasir</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">Bayar tunai di kasir</div>
+          </button>
+          <button type="button" id="pay-qris-btn" onclick="selectPayment('QRIS')" class="border-2 border-slate-700 bg-slate-800 text-slate-300 rounded-xl p-3 text-left transition">
+            <div class="font-bold text-sm">📱 Scan QRIS</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Bayar langsung via HP</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Box QRIS (Muncul jika pilih QRIS) -->
+      <div id="qris-box" class="hidden bg-white text-slate-900 rounded-xl p-4 mb-4 text-center">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">QRIS Warkop Pancong 168</p>
+        <p class="text-xl font-extrabold text-slate-950 my-1" id="qris-amount">Rp 0</p>
+        <img src="./qris-warkop.png" onerror="this.src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=QRIS-WARKOP-PANCONG-168'" alt="QRIS Warkop Pancong 168" class="w-44 h-44 mx-auto object-contain border border-slate-200 rounded-lg p-1.5" />
+        <p class="text-[11px] text-slate-600 mt-2 leading-relaxed">
+          Scan & selesaikan pembayaran sesuai nominal di atas, lalu klik tombol kirim dan tunjukkan bukti ke kasir.
+        </p>
+      </div>
+
+      <div class="flex justify-between items-center font-bold text-base mb-4 pt-2 border-t border-slate-800">
+        <span>Total Pembayaran</span>
+        <span id="modal-total" class="text-amber-400 text-lg">Rp 0</span>
+      </div>
+
+      <button id="btn-submit" onclick="submitOrder()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3.5 rounded-xl text-sm transition">
+        Kirim Pesanan (Bayar Cash di Kasir)
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Sukses -->
+  <div id="success-modal" class="hidden fixed inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-6 text-center">
+    <div class="max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6">
+      <div class="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-bold">✓</div>
+      <h2 class="text-xl font-bold mb-2 text-white">Pesanan Terkirim!</h2>
+      <p id="succ-desc" class="text-sm text-slate-300 mb-5 leading-relaxed"></p>
+      <button onclick="location.reload()" class="w-full bg-amber-500 text-slate-950 font-bold py-3 rounded-xl text-sm">Pesan Menu Tambahan</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, onValue, push, set, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    // ==========================================
+    // GANTI DENGAN CONFIG FIREBASE PROJECT KAMU
+    // ==========================================
+    const firebaseConfig = {
+  apiKey: "AIzaSyBcnNJkqXx25d6j3Qgy4Iy-_MmM2HuV6Nk",
+  authDomain: "warkoppancong168-dea1a.firebaseapp.com",
+  databaseURL: "https://warkoppancong168-dea1a-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "warkoppancong168-dea1a",
+  storageBucket: "warkoppancong168-dea1a.firebasestorage.app",
+  messagingSenderId: "588936987499",
+  appId: "1:588936987499:web:4520dadcb7d940d654422e",
+  measurementId: "G-L0BEM1LGVZ"
+};
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // Baca nomor meja dari URL (?meja=01 s/d ?meja=15)
+    const params = new URLSearchParams(window.location.search);
+    const rawMeja = parseInt(params.get("meja") || "1", 10);
+    const mejaNum = isNaN(rawMeja) || rawMeja < 1 ? 1 : rawMeja;
+    const mejaPad = String(mejaNum).padStart(2, "0");
+    const mejaId = `meja_${mejaPad}`;
+    const mejaLabel = `Meja ${mejaPad}`;
+    const zonaLabel = mejaNum <= 8 ? "Area Indoor" : "Area Outdoor / Teras";
+
+    document.getElementById("badge-meja").textContent = mejaLabel;
+    document.getElementById("badge-zona").textContent = zonaLabel;
+    document.getElementById("modal-meja").textContent = `${mejaLabel} (${zonaLabel})`;
+
+    let menuData = [];
+    let cart = {};
+    let currentCat = "all";
+    let selectedPayment = "CASH";
+
+    // Ambil menu dari node 'menus' di Firebase (atau pakai default jika belum diisi)
+    onValue(ref(db, "menus"), (snapshot) => {
+      const val = snapshot.val();
+      if (val) {
+        menuData = Object.entries(val).map(([id, item]) => ({ id, ...item }));
+      } else {
+        menuData = [
+          { id: "b1", name: "Paket Nongkrong 1 (Pancong Coklat Keju + Kopi Susu Aren)", price: 27000, category: "bundling", desc: "Hemat Rp 3.000", available: true },
+          { id: "b2", name: "Paket Kenyang (Indomie Telur + Pancong Original + Es Teh)", price: 25000, category: "bundling", desc: "Favorit malam hari", available: true },
+          { id: "p1", name: "Pancong Coklat Keju Lumer", price: 15000, category: "pancong", desc: "Bisa request setengah matang", available: true },
+          { id: "p2", name: "Pancong Green Tea Almond", price: 16000, category: "pancong", desc: "Glaze matcha premium", available: true },
+          { id: "p3", name: "Pancong Tiramisu Oreo", price: 16000, category: "pancong", desc: "Topping remahan oreo", available: true },
+          { id: "m1", name: "Es Kopi Susu Gula Aren", price: 15000, category: "minuman", desc: "House blend robusta-arabika", available: true },
+          { id: "m2", name: "Es Teh Manis Jumbo", price: 6000, category: "minuman", desc: "Segar dingin", available: true },
+          { id: "c1", name: "Indomie Goreng Telur Kornet", price: 14000, category: "cemilan", desc: "Porsi mantap", available: true }
+        ];
+      }
+      renderMenu();
+    });
+
+    window.filterMenu = (cat, btnEl) => {
+      currentCat = cat;
+      document.querySelectorAll(".cat-btn").forEach(btn => {
+        btn.className = "cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap";
+      });
+      btnEl.className = "cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-500 text-slate-950 whitespace-nowrap";
+      renderMenu();
+    };
+
+    window.updateQty = (id, delta) => {
+      const item = menuData.find(m => m.id === id);
+      if (!item) return;
+      if (!cart[id]) cart[id] = { ...item, qty: 0 };
+      cart[id].qty += delta;
+      if (cart[id].qty <= 0) delete cart[id];
+      renderMenu();
+      updateCartBar();
+    };
+
+    function renderMenu() {
+      const container = document.getElementById("menu-list");
+      const filtered = currentCat === "all"
+        ? menuData
+        : menuData.filter(m => (m.category || "").toLowerCase() === currentCat);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-center text-slate-400 text-sm py-8">Belum ada menu di kategori ini.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const qty = cart[item.id]?.qty || 0;
+        const isHabis = item.available === false || item.stock === 0;
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex justify-between items-center gap-3 ${isHabis ? 'opacity-50' : ''}">
+            <div class="flex-1">
+              <h3 class="font-semibold text-sm text-white leading-snug">${item.name}</h3>
+              ${item.desc ? `<p class="text-[11px] text-slate-400 mt-0.5">${item.desc}</p>` : ""}
+              <p class="text-amber-400 font-bold text-sm mt-1">Rp ${Number(item.price).toLocaleString("id-ID")}</p>
+            </div>
+            <div>
+              ${isHabis ? `<span class="text-xs bg-red-500/20 text-red-400 px-2.5 py-1 rounded-lg font-semibold">Habis</span>` :
+                qty === 0 ? `<button onclick="updateQty('${item.id}', 1)" class="bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition">+ Tambah</button>` :
+                `<div class="flex items-center gap-2 bg-slate-800 rounded-xl p-1 border border-slate-700">
+                  <button onclick="updateQty('${item.id}', -1)" class="w-7 h-7 bg-slate-700 rounded-lg font-bold text-white">-</button>
+                  <span class="text-sm font-bold w-5 text-center">${qty}</span>
+                  <button onclick="updateQty('${item.id}', 1)" class="w-7 h-7 bg-amber-500 text-slate-950 rounded-lg font-bold">+</button>
+                </div>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateCartBar() {
+      const items = Object.values(cart);
+      const totalQty = items.reduce((sum, i) => sum + i.qty, 0);
+      const totalPrice = items.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const bar = document.getElementById("cart-bar");
+
+      if (totalQty > 0) {
+        bar.classList.remove("hidden");
+        document.getElementById("cart-count").textContent = `${totalQty} Item`;
+        document.getElementById("cart-total").textContent = `Rp ${totalPrice.toLocaleString("id-ID")}`;
+      } else {
+        bar.classList.add("hidden");
+      }
+    }
+
+    window.selectPayment = (method) => {
+      selectedPayment = method;
+      const cashBtn = document.getElementById("pay-cash-btn");
+      const qrisBtn = document.getElementById("pay-qris-btn");
+      const qrisBox = document.getElementById("qris-box");
+      const submitBtn = document.getElementById("btn-submit");
+
+      if (method === "CASH") {
+        cashBtn.className = "border-2 border-amber-500 bg-amber-500/15 text-amber-300 rounded-xl p-3 text-left transition";
+        qrisBtn.className = "border-2 border-slate-700 bg-slate-800 text-slate-300 rounded-xl p-3 text-left transition";
+        qrisBox.classList.add("hidden");
+        submitBtn.textContent = "Kirim Pesanan (Bayar Cash di Kasir)";
+      } else {
+        qrisBtn.className = "border-2 border-amber-500 bg-amber-500/15 text-amber-300 rounded-xl p-3 text-left transition";
+        cashBtn.className = "border-2 border-slate-700 bg-slate-800 text-slate-300 rounded-xl p-3 text-left transition";
+        qrisBox.classList.remove("hidden");
+        submitBtn.textContent = "Sudah Bayar QRIS & Kirim Pesanan";
+      }
+    };
+
+    window.openCheckout = () => {
+      const items = Object.values(cart);
+      const totalPrice = items.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      document.getElementById("checkout-items").innerHTML = items.map(i => `
+        <div class="flex justify-between text-sm">
+          <span class="text-slate-200">${i.qty}x ${i.name}</span>
+          <span class="font-semibold text-white">Rp ${(i.price * i.qty).toLocaleString("id-ID")}</span>
+        </div>
+      `).join("");
+      document.getElementById("modal-total").textContent = `Rp ${totalPrice.toLocaleString("id-ID")}`;
+      document.getElementById("qris-amount").textContent = `Rp ${totalPrice.toLocaleString("id-ID")}`;
+      document.getElementById("checkout-modal").classList.remove("hidden");
+    };
+
+    window.closeCheckout = () => document.getElementById("checkout-modal").classList.add("hidden");
+
+    window.submitOrder = async () => {
+      const custName = document.getElementById("cust-name").value.trim();
+      if (!custName) {
+        alert("Mohon isi nama pemesan terlebih dahulu.");
+        return;
+      }
+
+      const btn = document.getElementById("btn-submit");
+      btn.disabled = true;
+      btn.textContent = "Mengirim pesanan...";
+
+      const items = Object.values(cart).map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty }));
+      const total = items.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const newOrderRef = push(ref(db, "qr_orders"));
+
+      try {
+        await set(newOrderRef, {
+          orderId: newOrderRef.key,
+          source: "qr_table",
+          tableId: mejaId,
+          tableLabel: mejaLabel,
+          zone: zonaLabel,
+          customerName: custName,
+          note: document.getElementById("cust-note").value.trim(),
+          paymentMethod: selectedPayment,
+          items,
+          total,
+          status: "pending",
+          createdAt: Date.now()
+        });
+
+        await update(ref(db, `tables/${mejaId}`), {
+          label: mejaLabel,
+          zone: zonaLabel,
+          status: "pending_payment",
+          activeOrderId: newOrderRef.key,
+          updatedAt: Date.now()
+        });
+
+        const msg = selectedPayment === "QRIS"
+          ? `Pesanan <strong>${mejaLabel}</strong> terkirim! Tunjukkan bukti bayar QRIS ke kasir atau tunggu pesanan diantar ke mejamu.`
+          : `Pesanan <strong>${mejaLabel}</strong> terkirim! Silakan menuju kasir untuk melakukan pembayaran tunai sebesar <strong>Rp ${total.toLocaleString("id-ID")}</strong> agar pesanan segera dibuat.`;
+
+        document.getElementById("succ-desc").innerHTML = msg;
+        document.getElementById("checkout-modal").classList.add("hidden");
+        document.getElementById("success-modal").classList.remove("hidden");
+      } catch (err) {
+        alert("Gagal mengirim pesanan: " + err.message);
+        btn.disabled = false;
+        selectPayment(selectedPayment);
+      }
+    };
+  </script>
+</body>
+</html>
