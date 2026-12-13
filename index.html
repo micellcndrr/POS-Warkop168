@@ -198,6 +198,59 @@
     .shift-preview-box { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 10px; font-family: 'Courier New', Courier, monospace; font-size: 11.5px; white-space: pre-wrap; color: #14532d; max-height: 240px; overflow-y: auto; line-height: 1.35; }
     .shift-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 
+    /* Styling AI Business Copilot */
+    .ai-chat-feed {
+      flex: 1;
+      background: #0f172a;
+      border-radius: 8px;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 10px;
+      min-height: 280px;
+    }
+    .ai-msg {
+      max-width: 88%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .ai-msg.user {
+      align-self: flex-end;
+      background: #2563eb;
+      color: #ffffff;
+      border-bottom-right-radius: 2px;
+    }
+    .ai-msg.assistant {
+      align-self: flex-start;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-bottom-left-radius: 2px;
+    }
+    .ai-quick-prompts {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .ai-chip {
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      padding: 5px 10px;
+      border-radius: 14px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ai-chip:hover { background: #e0e7ff; }
+
     @media (max-width: 1024px) {
       .menu-panel { padding: 12px; }
       .cart-panel { min-width: 270px; max-width: 310px; padding: 12px; }
@@ -553,8 +606,9 @@
         </div>
       </div>
 
-      <!-- Tombol Menu Laporan, Peringkat Menu, Stock Opname & Kalkulator HPP -->
+      <!-- Tombol Menu Laporan, AI Copilot, Peringkat Menu, Stock Opname & Kalkulator HPP -->
       <div class="owner-report-toolbar">
+        <button onclick="openAiCopilotModal()" class="btn-owner-tool" style="background:linear-gradient(135deg, #4f46e5, #7c3aed); grid-column: span 3; font-size:12px; padding:10px;">🤖 AI Business Copilot — Tanya Analisis Omset, HPP, Margin & Stok</button>
         <button onclick="openHppModal()" class="btn-owner-tool" style="background:#b45309;">🧮 Kalkulator HPP & Margin</button>
         <button onclick="openTopMenuModal()" class="btn-owner-tool" style="background:#ea580c;">🔥 Peringkat Menu Terlaris</button>
         <button onclick="openShiftReportModal()" class="btn-owner-tool" style="background:#16a34a;">📲 Laporan Tutup Shift WA</button>
@@ -652,6 +706,45 @@
         <button onclick="openRestockLogModal()" style="background:#475569; color:#fff; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:600; font-size:12px;">📋 Audit Log Restok & Opname</button>
         <button onclick="exportMonthlyRecapExcel()" style="background:#15803d; color:#fff; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:700; font-size:12px;">📥 Download Rekap Excel</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal AI Business Copilot (KHUSUS OWNER) -->
+  <div id="aiCopilotModal" class="modal-overlay" style="z-index: 1125;">
+    <div class="modal-content" style="max-width: 760px; height: 88vh;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:2px solid #f1f5f9; padding-bottom:8px;">
+        <div>
+          <h3 style="color:#0f172a;">🤖 AI Business Copilot — Warkop Pancong 168</h3>
+          <small style="color:#64748b;">Terhubung real-time ke data penjualan, pengeluaran, stok, dan HPP menu.</small>
+        </div>
+        <button onclick="closeAiCopilotModal()" style="padding:4px 10px; cursor:pointer;">✕</button>
+      </div>
+
+      <!-- Konfigurasi Gemini API Key (Tersimpan di Cloud & Terkunci PIN Owner) -->
+      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:8px; margin-bottom:8px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <span style="font-size:11px; font-weight:700; color:#334155;">🔑 Gemini API Key:</span>
+        <input type="password" id="geminiApiKeyInput" class="input-field" style="margin:0; flex:1; min-width:180px; font-size:12px; padding:6px 8px;" placeholder="Tempel API Key dari aistudio.google.com">
+        <button type="button" onclick="saveGeminiApiKey()" style="background:#4f46e5; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;">Simpan ke Cloud</button>
+      </div>
+
+      <!-- Prompt Cepat Analisis Bisnis -->
+      <div class="ai-quick-prompts">
+        <button type="button" class="ai-chip" onclick="sendQuickAiPrompt('Audit kesehatan margin HPP seluruh menu saya. Menu mana yang marginnya tipis dan perlu disesuaikan harga jual atau takarannya?')">📊 Audit Margin & HPP</button>
+        <button type="button" class="ai-chip" onclick="sendQuickAiPrompt('Evaluasi performa penjualan dan pengeluaran bulan ini, lalu beri 3 rekomendasi konkret untuk menaikkan profit minggu depan.')">💰 Evaluasi Profit & Omset</button>
+        <button type="button" class="ai-chip" onclick="sendQuickAiPrompt('Cek stok menu yang menipis atau habis, lalu rekomendasikan daftar belanja prioritas berdasarkan menu yang paling laris.')">📦 Prioritas Restok Barang</button>
+        <button type="button" class="ai-chip" onclick="sendQuickAiPrompt('Buatkan ide paket bundling menu (makanan + minuman) dengan margin tinggi berdasarkan data menu dan HPP warkop saya.')">🔥 Ide Paket Bundling</button>
+      </div>
+
+      <!-- Area Percakapan AI -->
+      <div id="aiChatFeed" class="ai-chat-feed">
+        <div class="ai-msg assistant">Halo! Saya AI Business Copilot Warkop Pancong 168. Saya sudah membaca data transaksi, pengeluaran, stok, dan HPP menu kamu secara live. Mau analisis bagian mana dulu?</div>
+      </div>
+
+      <!-- Input Pertanyaan -->
+      <form onsubmit="handleAiChatSubmit(event)" style="display:flex; gap:8px;">
+        <input type="text" id="aiUserPromptInput" class="input-field" style="margin:0; flex:1;" placeholder="Tanya strategi harga, evaluasi omset, HPP, atau stok..." required>
+        <button type="submit" id="aiSendBtn" style="background:#4f46e5; color:#fff; border:none; padding:0 18px; border-radius:6px; font-weight:700; font-size:13px; cursor:pointer;">Kirim</button>
+      </form>
     </div>
   </div>
 
@@ -1288,6 +1381,7 @@
     let currentCategory = 'semua';
     let savedQrisUrl = localStorage.getItem('warkop_qris_url') || 'qris.warkop.JPG';
     let savedOwnerWa = localStorage.getItem('warkop_owner_wa') || '6281510222645';
+    let savedGeminiApiKey = localStorage.getItem('warkop_gemini_api_key') || '';
 
     const adminPin = '4M112208';
     let isOwnerLoggedIn = false;
@@ -1610,6 +1704,16 @@
           db.ref('warkop_data/ownerWa').set(savedOwnerWa);
         }
       });
+
+      db.ref('warkop_data/geminiApiKey').on('value', (snapshot) => {
+        const val = snapshot.val();
+        if (val) {
+          savedGeminiApiKey = String(val).trim();
+          localStorage.setItem('warkop_gemini_api_key', savedGeminiApiKey);
+          const keyEl = document.getElementById('geminiApiKeyInput');
+          if (keyEl && isOwnerLoggedIn) keyEl.value = savedGeminiApiKey;
+        }
+      });
     }
 
     function saveProducts() {
@@ -1671,6 +1775,7 @@
       isOwnerLoggedIn = false;
       currentHistoryViewMode = 'kasir';
       document.getElementById('adminModal').style.display = 'none';
+      document.getElementById('aiCopilotModal').style.display = 'none';
       document.getElementById('hppModal').style.display = 'none';
       document.getElementById('neracaModal').style.display = 'none';
       document.getElementById('historyModal').style.display = 'none';
@@ -3546,7 +3651,6 @@
       hppIngredients[ingId] = { name, buyPrice, packQty, unit, pricePerUnit };
       saveHppIngredientsToCloud();
 
-      // Auto-recalculate HPP semua menu yang memakai bahan baku ini
       let updatedMenus = 0;
       products.forEach(p => {
         if (Array.isArray(p.recipe) && p.recipe.length > 0) {
@@ -3766,6 +3870,165 @@
       document.getElementById('hppCountSetText').innerText = `${setCount} / ${products.length}`;
       document.getElementById('hppAvgMarginText').innerText = setCount > 0 ? `${(marginSum / setCount).toFixed(1)}%` : '0%';
       document.getElementById('hppLowMarginCountText').innerText = `${lowMarginCount} Menu`;
+    }
+
+    /* =================================================================
+       9. AI BUSINESS COPILOT (KHUSUS OWNER)
+       ================================================================= */
+    let aiChatHistory = [];
+
+    function openAiCopilotModal() {
+      if (!ensureOwnerAccess()) return;
+      document.getElementById('geminiApiKeyInput').value = savedGeminiApiKey;
+      document.getElementById('aiCopilotModal').style.display = 'flex';
+    }
+
+    function closeAiCopilotModal() {
+      document.getElementById('aiCopilotModal').style.display = 'none';
+    }
+
+    function saveGeminiApiKey() {
+      if (!ensureOwnerAccess()) return;
+      const key = document.getElementById('geminiApiKeyInput').value.trim();
+      if (!key) {
+        alert('Tempel Gemini API Key terlebih dahulu!');
+        return;
+      }
+      savedGeminiApiKey = key;
+      localStorage.setItem('warkop_gemini_api_key', key);
+      if (isCloudReady && db) {
+        db.ref('warkop_data/geminiApiKey').set(key);
+      }
+      alert('✅ Gemini API Key berhasil disimpan ke Cloud!');
+    }
+
+    function appendAiChatBubble(role, text) {
+      const feed = document.getElementById('aiChatFeed');
+      if (!feed) return null;
+      const div = document.createElement('div');
+      div.className = `ai-msg ${role}`;
+      div.textContent = text;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+      return div;
+    }
+
+    function buildWarkopBusinessSnapshot() {
+      const totalOmset = monthlyTransactions.reduce((s, t) => s + (t.Total || 0), 0);
+      const totalExpense = monthlyExpenses.reduce((s, e) => s + (e.Nominal || 0), 0);
+
+      const menuSales = {};
+      monthlyTransactions.forEach(t => {
+        if (!menuSales[t.Menu]) menuSales[t.Menu] = { qty: 0, omset: 0 };
+        menuSales[t.Menu].qty += (t.Qty || 0);
+        menuSales[t.Menu].omset += (t.Total || 0);
+      });
+
+      const topSelling = Object.entries(menuSales)
+        .map(([name, v]) => ({ name, qty: v.qty, omset: v.omset }))
+        .sort((a, b) => b.qty - a.qty)
+        .slice(0, 15);
+
+      const hppConfiguredMenus = products
+        .filter(p => Number(p.hpp) > 0)
+        .map(p => {
+          const hpp = Number(p.hpp);
+          const profit = p.price - hpp;
+          const marginPct = p.price > 0 ? Number(((profit / p.price) * 100).toFixed(1)) : 0;
+          return {
+            menu: p.name,
+            hargaJual: p.price,
+            hpp: hpp,
+            profitPerPorsi: profit,
+            marginPct: marginPct,
+            stok: p.stock
+          };
+        })
+        .sort((a, b) => a.marginPct - b.marginPct);
+
+      const lowStockMenus = products
+        .filter(p => p.stock <= 5)
+        .map(p => ({ menu: p.name, stok: p.stock, harga: p.price }));
+
+      return {
+        tanggalHariIni: getTodayDateString(),
+        ringkasanBulanIni: {
+          totalOmset,
+          totalPengeluaran: totalExpense,
+          labaKotorOperasional: totalOmset - totalExpense,
+          jumlahItemTerjual: monthlyTransactions.reduce((s, t) => s + (t.Qty || 0), 0)
+        },
+        top15MenuTerlaris: topSelling,
+        daftarMenuSudahSetHPP: hppConfiguredMenus,
+        masterBahanBaku: Object.values(hppIngredients),
+        stokMenipisAtauHabis: lowStockMenus,
+        pengeluaranTerbaru: monthlyExpenses.slice(-10)
+      };
+    }
+
+    function sendQuickAiPrompt(promptText) {
+      document.getElementById('aiUserPromptInput').value = promptText;
+      handleAiChatSubmit(new Event('submit'));
+    }
+
+    async function handleAiChatSubmit(e) {
+      e.preventDefault();
+      if (!ensureOwnerAccess()) return;
+
+      const inputEl = document.getElementById('aiUserPromptInput');
+      const sendBtn = document.getElementById('aiSendBtn');
+      const promptText = inputEl.value.trim();
+      if (!promptText) return;
+
+      if (!savedGeminiApiKey) {
+        alert('Masukkan dan simpan Gemini API Key terlebih dahulu di bagian atas modal ini.');
+        return;
+      }
+
+      inputEl.value = '';
+      appendAiChatBubble('user', promptText);
+      const loadingBubble = appendAiChatBubble('assistant', '⏳ Menganalisis data Warkop Pancong 168...');
+      sendBtn.disabled = true;
+
+      const snapshot = buildWarkopBusinessSnapshot();
+      const systemPrompt = `Kamu adalah AI Business Analyst & Operations Copilot khusus untuk pemilik "Warkop Pancong 168" (kedai pancong lumer, indomie, rice bowl, dan minuman di Depok).
+Gunakan data JSON operasional real-time berikut untuk menjawab pertanyaan owner secara tajam, berbasis angka nyata (Rupiah & persentase margin), dan langsung ke rekomendasi aksi praktis:
+${JSON.stringify(snapshot)}`;
+
+      aiChatHistory.push({ role: 'user', parts: [{ text: promptText }] });
+      if (aiChatHistory.length > 10) aiChatHistory = aiChatHistory.slice(-10);
+
+      try {
+        const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': savedGeminiApiKey
+          },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: systemPrompt }]
+            },
+            contents: aiChatHistory
+          })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data?.error?.message || `HTTP ${response.status}`);
+        }
+
+        const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Tidak ada respons dari model.';
+        loadingBubble.textContent = replyText;
+        aiChatHistory.push({ role: 'model', parts: [{ text: replyText }] });
+      } catch (err) {
+        loadingBubble.textContent = `❌ Gagal memanggil Gemini API: ${err.message}\nPastikan API Key valid dan aktif di Google AI Studio.`;
+        aiChatHistory.pop();
+      } finally {
+        sendBtn.disabled = false;
+        const feed = document.getElementById('aiChatFeed');
+        if (feed) feed.scrollTop = feed.scrollHeight;
+      }
     }
 
     renderMenuFilter();
