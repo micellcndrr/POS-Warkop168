@@ -553,14 +553,15 @@
         </div>
       </div>
 
-      <!-- Tombol Menu Laporan, Peringkat Menu & Stock Opname Khusus Owner -->
+      <!-- Tombol Menu Laporan, Peringkat Menu, Stock Opname & Kalkulator HPP -->
       <div class="owner-report-toolbar">
+        <button onclick="openHppModal()" class="btn-owner-tool" style="background:#b45309;">🧮 Kalkulator HPP & Margin</button>
         <button onclick="openTopMenuModal()" class="btn-owner-tool" style="background:#ea580c;">🔥 Peringkat Menu Terlaris</button>
         <button onclick="openShiftReportModal()" class="btn-owner-tool" style="background:#16a34a;">📲 Laporan Tutup Shift WA</button>
         <button onclick="openStockOpnameModal()" class="btn-owner-tool" style="background:#d97706;">📋 Stock Opname Cepat</button>
         <button onclick="openNeracaModal()" class="btn-owner-tool" style="background:#0f766e;">📊 Neraca & Laba Rugi</button>
         <button onclick="openHistoryModal('owner')" class="btn-owner-tool" style="background:#0284c7;">📜 Tutup Buku Bulanan</button>
-        <button onclick="openForecastModal()" class="btn-owner-tool" style="background:#7c3aed;">📈 Forecast & Download Excel</button>
+        <button onclick="openForecastModal()" class="btn-owner-tool" style="background:#7c3aed; grid-column: span 3;">📈 Forecast Penjualan & Download Rekap Excel</button>
       </div>
 
       <!-- PIN Void Acak 4 Angka (Otomatis Berubah Setelah Dipakai) -->
@@ -650,6 +651,140 @@
       <div style="margin-top:10px; border-top:2px solid #f1f5f9; padding-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <button onclick="openRestockLogModal()" style="background:#475569; color:#fff; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:600; font-size:12px;">📋 Audit Log Restok & Opname</button>
         <button onclick="exportMonthlyRecapExcel()" style="background:#15803d; color:#fff; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:700; font-size:12px;">📥 Download Rekap Excel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Kalkulator HPP & Margin (KHUSUS OWNER) -->
+  <div id="hppModal" class="modal-overlay" style="z-index: 1115;">
+    <div class="modal-content" style="max-width: 880px; height: 90vh;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:2px solid #f1f5f9; padding-bottom:8px;">
+        <div>
+          <h3 style="color:#0f172a;">🧮 Kalkulator HPP & Margin Menu — Warkop Pancong 168</h3>
+          <small style="color:#64748b;">Update harga bahan baku otomatis menghitung ulang HPP & margin seluruh menu.</small>
+        </div>
+        <button onclick="closeHppModal()" style="padding:4px 10px; cursor:pointer;">✕</button>
+      </div>
+
+      <!-- Ringkasan Statistik HPP -->
+      <div class="stat-card-grid">
+        <div class="stat-card" style="background:#fffbeb; border-color:#fde68a;">
+          <div class="stat-card-title" style="color:#b45309;">Menu Sudah Set HPP</div>
+          <div class="stat-card-value" id="hppCountSetText" style="color:#d97706;">0 / 0</div>
+        </div>
+        <div class="stat-card" style="background:#f0fdf4; border-color:#bbf7d0;">
+          <div class="stat-card-title" style="color:#15803d;">Rata-Rata Margin Kotor</div>
+          <div class="stat-card-value" id="hppAvgMarginText" style="color:#16a34a;">0%</div>
+        </div>
+        <div class="stat-card" style="background:#fef2f2; border-color:#fecaca;">
+          <div class="stat-card-title" style="color:#b91c1c;">Menu Margin Tipis (&lt;50%)</div>
+          <div class="stat-card-value" id="hppLowMarginCountText" style="color:#dc2626;">0 Menu</div>
+        </div>
+      </div>
+
+      <div class="neraca-grid" style="flex:1; overflow-y:auto; margin-top:4px;">
+        <!-- KIRI: Master Bahan Baku & Konversi Grosir -->
+        <div class="neraca-box" style="display:flex; flex-direction:column;">
+          <div class="neraca-box-header">
+            <span>1. Master Bahan Baku (Grosir → Eceran)</span>
+          </div>
+
+          <form onsubmit="saveHppIngredient(event)" style="background:#f8fafc; padding:8px; border-radius:6px; border:1px solid #e2e8f0; margin-bottom:8px;">
+            <input type="text" id="hppIngName" class="input-field" style="margin-bottom:6px; font-size:12px;" placeholder="Nama Bahan (ex: Keju Cheddar / Tepung / SKM)" required>
+            <div style="display:grid; grid-template-columns: 1fr 1fr 75px; gap:6px; margin-bottom:6px;">
+              <input type="number" id="hppIngBuyPrice" inputmode="numeric" class="input-field" style="margin:0; font-size:12px;" placeholder="Harga Beli (Rp)" oninput="updateHppIngPreview()" required>
+              <input type="number" id="hppIngPackQty" inputmode="numeric" class="input-field" style="margin:0; font-size:12px;" placeholder="Isi Kemasan" oninput="updateHppIngPreview()" required>
+              <select id="hppIngUnit" class="input-field" style="margin:0; font-size:12px;" onchange="updateHppIngPreview()">
+                <option value="gr">gr</option>
+                <option value="ml">ml</option>
+                <option value="pcs">pcs</option>
+              </select>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; margin-bottom:6px; color:#475569;">
+              <span>Modal per satuan:</span>
+              <strong id="hppIngUnitPreview" style="color:#0f172a;">Rp 0 / gr</strong>
+            </div>
+            <button type="submit" style="width:100%; background:#0f172a; color:#fff; border:none; padding:7px; border-radius:5px; font-weight:700; font-size:12px; cursor:pointer;">+ Simpan / Update Bahan Baku</button>
+          </form>
+
+          <div style="flex:1; overflow-y:auto; max-height:260px;">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Bahan</th>
+                  <th>Modal/Unit</th>
+                  <th style="width:45px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="hppIngredientsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- KANAN: Susun Resep Menu POS -->
+        <div class="neraca-box" style="display:flex; flex-direction:column;">
+          <div class="neraca-box-header">
+            <span>2. Susun Resep & Takaran Menu POS</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 2fr 1fr; gap:6px; margin-bottom:6px;">
+            <div>
+              <label style="font-size:11px; font-weight:700; color:#475569;">Pilih Menu dari POS:</label>
+              <select id="hppMenuSelect" class="input-field" style="margin:0; font-size:12px;" onchange="loadMenuToHppEditor()"></select>
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:700; color:#475569;">Overhead/Box (Rp):</label>
+              <input type="number" id="hppOverheadInput" inputmode="numeric" class="input-field" style="margin:0; font-size:12px;" value="500" oninput="recalculateHppDraftBox()">
+            </div>
+          </div>
+
+          <!-- Baris Tambah Bahan ke Resep -->
+          <div style="display:grid; grid-template-columns: 2fr 1fr auto; gap:6px; margin-bottom:6px;">
+            <select id="hppRecipeIngSelect" class="input-field" style="margin:0; font-size:12px;"></select>
+            <input type="number" id="hppRecipeQtyInput" inputmode="numeric" step="0.1" class="input-field" style="margin:0; font-size:12px;" placeholder="Takaran">
+            <button type="button" onclick="addHppRecipeItem()" style="background:#d97706; color:#fff; border:none; padding:0 12px; border-radius:5px; font-weight:700; font-size:12px; cursor:pointer;">+ Takaran</button>
+          </div>
+
+          <!-- Daftar Komposisi Resep -->
+          <div id="hppDraftRecipeList" style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:6px; padding:6px; min-height:70px; max-height:110px; overflow-y:auto; margin-bottom:8px; font-size:11.5px;"></div>
+
+          <!-- Box Hasil Kalkulasi Live -->
+          <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:6px; background:#0f172a; color:#fff; padding:8px; border-radius:6px; text-align:center; margin-bottom:8px;">
+            <div>
+              <div style="font-size:10px; color:#94a3b8;">Harga Jual</div>
+              <div id="hppPreviewSellPrice" style="font-size:12px; font-weight:700;">Rp 0</div>
+            </div>
+            <div>
+              <div style="font-size:10px; color:#94a3b8;">Total HPP</div>
+              <div id="hppPreviewTotalCost" style="font-size:12px; font-weight:700; color:#fbbf24;">Rp 0</div>
+            </div>
+            <div>
+              <div style="font-size:10px; color:#94a3b8;">Profit/Porsi</div>
+              <div id="hppPreviewProfit" style="font-size:12px; font-weight:700; color:#4ade80;">Rp 0</div>
+            </div>
+            <div>
+              <div style="font-size:10px; color:#94a3b8;">Margin</div>
+              <div id="hppPreviewMargin" style="font-size:12px; font-weight:700;">0%</div>
+            </div>
+          </div>
+
+          <button type="button" onclick="saveMenuHppRecipe()" style="width:100%; background:#16a34a; color:#fff; border:none; padding:8px; border-radius:6px; font-weight:700; font-size:12px; cursor:pointer; margin-bottom:8px;">💾 Simpan Resep & HPP ke Menu Ini</button>
+
+          <!-- Tabel Rekap HPP Semua Menu -->
+          <div style="flex:1; overflow-y:auto; max-height:140px;">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Menu</th>
+                  <th>Jual</th>
+                  <th>HPP</th>
+                  <th>Margin</th>
+                </tr>
+              </thead>
+              <tbody id="hppAllMenusTableBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1367,6 +1502,10 @@
         if (document.getElementById('topMenuModal').style.display === 'flex') {
           renderTopMenuRanking();
         }
+        if (document.getElementById('hppModal').style.display === 'flex') {
+          populateHppMenuSelect();
+          renderHppAllMenusTable();
+        }
       });
 
       db.ref('warkop_data/voidPin').on('value', (snapshot) => {
@@ -1532,6 +1671,7 @@
       isOwnerLoggedIn = false;
       currentHistoryViewMode = 'kasir';
       document.getElementById('adminModal').style.display = 'none';
+      document.getElementById('hppModal').style.display = 'none';
       document.getElementById('neracaModal').style.display = 'none';
       document.getElementById('historyModal').style.display = 'none';
       document.getElementById('forecastModal').style.display = 'none';
@@ -2005,8 +2145,10 @@
       
       cart.forEach(item => {
         const prod = products.find(p => p.id === item.id);
+        let unitHpp = Number(item.hpp || 0);
         if (prod) {
           prod.stock = Math.max(0, prod.stock - item.qty);
+          unitHpp = Number(prod.hpp || unitHpp);
         }
 
         monthlyTransactions.push({
@@ -2016,6 +2158,7 @@
           Menu: item.name,
           Kategori: item.category,
           Harga: item.price,
+          Hpp: unitHpp,
           Qty: item.qty,
           Metode: method,
           Total: item.price * item.qty
@@ -3126,9 +3269,10 @@
       }
 
       products.forEach(p => {
+        const hppInfo = p.hpp ? ` • HPP: Rp ${Number(p.hpp).toLocaleString('id-ID')}` : '';
         tbody.innerHTML += `
           <tr>
-            <td><strong>${p.name}</strong><br><small style="color:#64748b; text-transform:capitalize;">${p.category}</small></td>
+            <td><strong>${p.name}</strong><br><small style="color:#64748b; text-transform:capitalize;">${p.category}${hppInfo}</small></td>
             <td>
               <div class="inline-edit-group">
                 <input type="number" id="priceInput_${p.id}" inputmode="numeric" style="width:80px; padding:5px; border:1px solid #cbd5e1; border-radius:4px;" value="${p.price}">
@@ -3339,6 +3483,289 @@
 
       const fileName = `Rekap_Owner_Warkop_Pancong_168_${new Date().toISOString().split('T')[0]}.xlsx`;
       XLSX.writeFile(wb, fileName);
+    }
+
+    /* =================================================================
+       8. KALKULATOR HPP & MARGIN MENU (KHUSUS OWNER)
+       ================================================================= */
+    let hppIngredients = JSON.parse(localStorage.getItem('warkop_hpp_ingredients')) || {};
+    let hppDraftRecipe = [];
+
+    if (isCloudReady && db) {
+      db.ref('warkop_data/ingredients').on('value', (snapshot) => {
+        hppIngredients = snapshot.val() || {};
+        localStorage.setItem('warkop_hpp_ingredients', JSON.stringify(hppIngredients));
+        if (document.getElementById('hppModal').style.display === 'flex') {
+          renderHppIngredientsUI();
+          recalculateHppDraftBox();
+        }
+      });
+    }
+
+    function saveHppIngredientsToCloud() {
+      localStorage.setItem('warkop_hpp_ingredients', JSON.stringify(hppIngredients));
+      if (isCloudReady && db) {
+        db.ref('warkop_data/ingredients').set(hppIngredients);
+      }
+    }
+
+    function openHppModal() {
+      if (!ensureOwnerAccess()) return;
+      renderHppIngredientsUI();
+      populateHppMenuSelect();
+      renderHppAllMenusTable();
+      renderHppDraftRecipe();
+      document.getElementById('hppModal').style.display = 'flex';
+    }
+
+    function closeHppModal() {
+      document.getElementById('hppModal').style.display = 'none';
+    }
+
+    function updateHppIngPreview() {
+      const price = parseFloat(document.getElementById('hppIngBuyPrice').value) || 0;
+      const qty = parseFloat(document.getElementById('hppIngPackQty').value) || 0;
+      const unit = document.getElementById('hppIngUnit').value;
+      const perUnit = qty > 0 ? (price / qty).toFixed(2) : 0;
+      document.getElementById('hppIngUnitPreview').innerText = `Rp ${perUnit} / ${unit}`;
+    }
+
+    function saveHppIngredient(e) {
+      e.preventDefault();
+      if (!ensureOwnerAccess()) return;
+      const name = document.getElementById('hppIngName').value.trim();
+      const buyPrice = parseFloat(document.getElementById('hppIngBuyPrice').value) || 0;
+      const packQty = parseFloat(document.getElementById('hppIngPackQty').value) || 0;
+      const unit = document.getElementById('hppIngUnit').value;
+
+      if (!name || buyPrice <= 0 || packQty <= 0) return;
+
+      const pricePerUnit = Number((buyPrice / packQty).toFixed(2));
+      const ingId = 'ing_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+
+      hppIngredients[ingId] = { name, buyPrice, packQty, unit, pricePerUnit };
+      saveHppIngredientsToCloud();
+
+      // Auto-recalculate HPP semua menu yang memakai bahan baku ini
+      let updatedMenus = 0;
+      products.forEach(p => {
+        if (Array.isArray(p.recipe) && p.recipe.length > 0) {
+          const ingCost = p.recipe.reduce((sum, item) => {
+            const ing = hppIngredients[item.ingId];
+            return sum + (ing ? ing.pricePerUnit * item.qty : 0);
+          }, 0);
+          p.hpp = Math.round(ingCost + (Number(p.overheadBuffer) || 0));
+          updatedMenus++;
+        }
+      });
+
+      if (updatedMenus > 0) {
+        saveProducts();
+        if (document.getElementById('adminModal').style.display === 'flex') {
+          renderAdminStockTable();
+        }
+      }
+
+      document.getElementById('hppIngName').value = '';
+      document.getElementById('hppIngBuyPrice').value = '';
+      document.getElementById('hppIngPackQty').value = '';
+      updateHppIngPreview();
+      renderHppIngredientsUI();
+      populateHppMenuSelect();
+      renderHppAllMenusTable();
+      renderHppDraftRecipe();
+      alert(`✅ Bahan "${name}" disimpan! ${updatedMenus} menu otomatis dihitung ulang HPP-nya.`);
+    }
+
+    function deleteHppIngredient(ingId) {
+      if (!ensureOwnerAccess()) return;
+      if (!confirm('Hapus bahan baku ini dari daftar?')) return;
+      delete hppIngredients[ingId];
+      saveHppIngredientsToCloud();
+      renderHppIngredientsUI();
+      renderHppDraftRecipe();
+    }
+
+    function renderHppIngredientsUI() {
+      const tbody = document.getElementById('hppIngredientsTableBody');
+      const selectEl = document.getElementById('hppRecipeIngSelect');
+      if (!tbody || !selectEl) return;
+
+      const entries = Object.entries(hppIngredients);
+      selectEl.innerHTML = '<option value="">-- Pilih Bahan --</option>';
+
+      if (entries.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#94a3b8;">Belum ada bahan baku</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = entries.map(([id, ing]) => {
+        selectEl.innerHTML += `<option value="${id}">${ing.name} (Rp ${ing.pricePerUnit}/${ing.unit})</option>`;
+        return `
+          <tr>
+            <td><strong>${ing.name}</strong><br><small style="color:#64748b;">Rp ${ing.buyPrice.toLocaleString('id-ID')} / ${ing.packQty}${ing.unit}</small></td>
+            <td><strong>Rp ${ing.pricePerUnit}</strong>/${ing.unit}</td>
+            <td style="text-align:center;">
+              <button type="button" onclick="deleteHppIngredient('${id}')" style="background:#ef4444; color:#fff; border:none; padding:3px 6px; border-radius:4px; cursor:pointer; font-size:10px;">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function populateHppMenuSelect() {
+      const sel = document.getElementById('hppMenuSelect');
+      if (!sel) return;
+      const currentVal = sel.value;
+      sel.innerHTML = '<option value="">-- Pilih Menu POS --</option>';
+      products.forEach(p => {
+        const statusMark = p.hpp ? ` [HPP: Rp ${Number(p.hpp).toLocaleString('id-ID')}]` : '';
+        sel.innerHTML += `<option value="${p.id}">${p.name} (Rp ${p.price.toLocaleString('id-ID')})${statusMark}</option>`;
+      });
+      if (currentVal) sel.value = currentVal;
+    }
+
+    function loadMenuToHppEditor() {
+      const prodId = parseInt(document.getElementById('hppMenuSelect').value, 10);
+      const prod = products.find(p => p.id === prodId);
+      if (!prod) {
+        hppDraftRecipe = [];
+        renderHppDraftRecipe();
+        return;
+      }
+      document.getElementById('hppOverheadInput').value = prod.overheadBuffer !== undefined ? prod.overheadBuffer : 500;
+      hppDraftRecipe = Array.isArray(prod.recipe) ? prod.recipe.map(r => ({ ...r })) : [];
+      renderHppDraftRecipe();
+    }
+
+    function addHppRecipeItem() {
+      const ingId = document.getElementById('hppRecipeIngSelect').value;
+      const qty = parseFloat(document.getElementById('hppRecipeQtyInput').value) || 0;
+      if (!ingId || qty <= 0) {
+        alert('Pilih bahan baku dan isi jumlah takaran yang valid.');
+        return;
+      }
+      const existing = hppDraftRecipe.find(r => r.ingId === ingId);
+      if (existing) {
+        existing.qty += qty;
+      } else {
+        hppDraftRecipe.push({ ingId, qty });
+      }
+      document.getElementById('hppRecipeQtyInput').value = '';
+      renderHppDraftRecipe();
+    }
+
+    function removeHppRecipeItem(idx) {
+      hppDraftRecipe.splice(idx, 1);
+      renderHppDraftRecipe();
+    }
+
+    function renderHppDraftRecipe() {
+      const box = document.getElementById('hppDraftRecipeList');
+      if (!box) return;
+      if (hppDraftRecipe.length === 0) {
+        box.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:16px 0;">Belum ada takaran bahan dipilih</div>';
+      } else {
+        box.innerHTML = hppDraftRecipe.map((item, idx) => {
+          const ing = hppIngredients[item.ingId] || { name: item.ingId, unit: '', pricePerUnit: 0 };
+          const cost = Math.round(ing.pricePerUnit * item.qty);
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:3px 4px; border-bottom:1px dashed #e2e8f0;">
+              <span>• <strong>${ing.name}</strong> (${item.qty} ${ing.unit})</span>
+              <div>
+                <span style="margin-right:8px;">Rp ${cost.toLocaleString('id-ID')}</span>
+                <button type="button" onclick="removeHppRecipeItem(${idx})" style="background:none; border:none; color:#dc2626; font-weight:bold; cursor:pointer;">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      recalculateHppDraftBox();
+    }
+
+    function recalculateHppDraftBox() {
+      const prodId = parseInt(document.getElementById('hppMenuSelect').value, 10);
+      const prod = products.find(p => p.id === prodId);
+      const sellPrice = prod ? prod.price : 0;
+      const overhead = parseFloat(document.getElementById('hppOverheadInput').value) || 0;
+
+      const ingCost = hppDraftRecipe.reduce((sum, item) => {
+        const ing = hppIngredients[item.ingId];
+        return sum + (ing ? ing.pricePerUnit * item.qty : 0);
+      }, 0);
+
+      const totalHpp = Math.round(ingCost + overhead);
+      const profit = sellPrice - totalHpp;
+      const margin = sellPrice > 0 ? ((profit / sellPrice) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('hppPreviewSellPrice').innerText = 'Rp ' + sellPrice.toLocaleString('id-ID');
+      document.getElementById('hppPreviewTotalCost').innerText = 'Rp ' + totalHpp.toLocaleString('id-ID');
+      document.getElementById('hppPreviewProfit').innerText = (profit < 0 ? '-Rp ' : 'Rp ') + Math.abs(profit).toLocaleString('id-ID');
+      document.getElementById('hppPreviewMargin').innerText = `${margin}%`;
+      document.getElementById('hppPreviewMargin').style.color = parseFloat(margin) >= 60 ? '#4ade80' : (parseFloat(margin) >= 50 ? '#fbbf24' : '#f87171');
+
+      return totalHpp;
+    }
+
+    function saveMenuHppRecipe() {
+      if (!ensureOwnerAccess()) return;
+      const prodId = parseInt(document.getElementById('hppMenuSelect').value, 10);
+      const prod = products.find(p => p.id === prodId);
+      if (!prod) {
+        alert('Pilih menu dari dropdown terlebih dahulu!');
+        return;
+      }
+      const totalHpp = recalculateHppDraftBox();
+      prod.overheadBuffer = parseFloat(document.getElementById('hppOverheadInput').value) || 0;
+      prod.recipe = hppDraftRecipe.map(r => ({ ...r }));
+      prod.hpp = totalHpp;
+
+      saveProducts();
+      populateHppMenuSelect();
+      renderHppAllMenusTable();
+      if (document.getElementById('adminModal').style.display === 'flex') {
+        renderAdminStockTable();
+      }
+      alert(`✅ HPP untuk "${prod.name}" (Rp ${totalHpp.toLocaleString('id-ID')}) berhasil disimpan ke Cloud!`);
+    }
+
+    function renderHppAllMenusTable() {
+      const tbody = document.getElementById('hppAllMenusTableBody');
+      if (!tbody) return;
+
+      let setCount = 0;
+      let marginSum = 0;
+      let lowMarginCount = 0;
+
+      tbody.innerHTML = products.map(p => {
+        const hpp = Number(p.hpp) || 0;
+        const hasHpp = hpp > 0;
+        let marginBadge = '<span style="color:#94a3b8; font-size:10px;">Belum diset</span>';
+
+        if (hasHpp) {
+          setCount++;
+          const margin = p.price > 0 ? (((p.price - hpp) / p.price) * 100) : 0;
+          marginSum += margin;
+          if (margin < 50) lowMarginCount++;
+
+          const bg = margin >= 60 ? '#dcfce7' : (margin >= 50 ? '#fef9c3' : '#fee2e2');
+          const col = margin >= 60 ? '#15803d' : (margin >= 50 ? '#a16207' : '#b91c1c');
+          marginBadge = `<span style="background:${bg}; color:${col}; padding:2px 6px; border-radius:4px; font-weight:700; font-size:11px;">${margin.toFixed(1)}%</span>`;
+        }
+
+        return `
+          <tr style="cursor:pointer;" onclick="document.getElementById('hppMenuSelect').value='${p.id}'; loadMenuToHppEditor();">
+            <td><strong>${p.name}</strong></td>
+            <td>Rp ${p.price.toLocaleString('id-ID')}</td>
+            <td>${hasHpp ? 'Rp ' + hpp.toLocaleString('id-ID') : '-'}</td>
+            <td>${marginBadge}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('hppCountSetText').innerText = `${setCount} / ${products.length}`;
+      document.getElementById('hppAvgMarginText').innerText = setCount > 0 ? `${(marginSum / setCount).toFixed(1)}%` : '0%';
+      document.getElementById('hppLowMarginCountText').innerText = `${lowMarginCount} Menu`;
     }
 
     renderMenuFilter();
