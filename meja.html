@@ -1,130 +1,44 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Denah 15 Meja & QR Order - Warkop Pancong 168</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitor 15 Meja — Warkop Pancong 168</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #090d16; color: #f8fafc; }
-
-    @media print {
-      body * { visibility: hidden; }
-      body.printing-receipt #receipt-print-area,
-      body.printing-receipt #receipt-print-area * { visibility: visible; }
-      body.printing-receipt #receipt-print-area {
-        position: fixed; left: 0; top: 0; width: 58mm;
-        background: #fff; color: #000; padding: 4mm; font-family: monospace; font-size: 11px;
-      }
-      body.printing-qr #qr-print-grid,
-      body.printing-qr #qr-print-grid * { visibility: visible; }
-      body.printing-qr #qr-print-grid {
-        position: absolute; left: 0; top: 0; width: 100%;
-        display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: #fff; color: #000;
-      }
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #090d16; color: #f8fafc; padding: 18px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+    .title { font-size: 20px; font-weight: 800; color: #f59e0b; }
+    .grid-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .table-card { background: #111827; border: 1.5px solid #1f2937; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; }
+    .table-card.has-order { border-color: #ef4444; background: #1f1216; box-shadow: 0 0 18px rgba(239, 68, 68, 0.25); }
+    .table-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #374151; padding-bottom: 6px; }
+    .table-num { font-size: 16px; font-weight: 800; }
+    .status-pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #1f2937; color: #9ca3af; }
+    .status-pill.active { background: #ef4444; color: #fff; }
+    .order-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+    .item-line { font-size: 12px; margin-bottom: 3px; color: #e2e8f0; }
+    .promo-highlight { color: #fb923c; font-weight: 700; }
+    .btn-row { display: flex; gap: 6px; margin-top: 8px; }
+    .btn-acc { flex: 1; background: #16a34a; color: #fff; border: none; padding: 8px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; }
+    .btn-del { background: #475569; color: #fff; border: none; padding: 8px 10px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body>
 
-  <!-- Header -->
-  <header class="bg-slate-900 border-b border-slate-800 px-5 py-3 flex flex-wrap justify-between items-center gap-3 sticky top-0 z-30">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 font-black flex items-center justify-center text-sm">168</div>
-      <div>
-        <h1 class="font-bold text-base text-white">Monitor Denah 15 Meja (QR Order)</h1>
-        <p class="text-xs text-slate-400" id="live-clock">Memuat waktu...</p>
-      </div>
+  <div class="header">
+    <div>
+      <div class="title">🗺️ Monitor 15 Meja — Warkop Pancong 168</div>
+      <div style="font-size:12px; color:#94a3b8;">Pesanan QR masuk otomatis dari Meja 1 s/d Meja 15 (Indoor & Outdoor)</div>
     </div>
+    <a href="./kasir.html" style="background:#2563eb; color:#fff; text-decoration:none; padding:9px 14px; border-radius:8px; font-weight:700; font-size:12px;">← Kembali ke Kasir POS</a>
+  </div>
 
-    <nav class="flex gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
-      <button onclick="switchTab('denah', this)" class="nav-tab relative px-4 py-2 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">
-        Denah 15 Meja
-        <span id="qr-badge" class="hidden ml-1.5 bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full animate-pulse">0</span>
-      </button>
-      <button onclick="switchTab('qrgen', this)" class="nav-tab px-4 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">
-        Cetak 15 Stiker QR
-      </button>
-      <a href="./kasir.html" class="px-4 py-2 rounded-lg text-xs font-semibold text-sky-400 hover:bg-slate-900 transition flex items-center">
-        ← Kembali ke Kasir Utama
-      </a>
-    </nav>
+  <div class="grid-tables" id="tablesGrid"></div>
 
-    <div class="text-right">
-      <div class="text-[11px] text-slate-400">Omzet QR Hari Ini</div>
-      <div id="today-qr-revenue" class="font-extrabold text-sm text-emerald-400">Rp 0</div>
-    </div>
-  </header>
-
-  <!-- TAB 1: DENAH 15 MEJA -->
-  <section id="tab-denah" class="flex-1 p-5 max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="lg:col-span-2 space-y-5">
-      <div class="flex flex-wrap justify-between items-center gap-2 bg-slate-900 border border-slate-800 rounded-xl px-4 py-3">
-        <div class="flex flex-wrap items-center gap-4 text-xs">
-          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> Kosong</span>
-          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 animate-ping"></span> Order QR Masuk (Verifikasi)</span>
-          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-500"></span> Terisi / Diproses</span>
-        </div>
-        <div class="flex gap-2">
-          <button onclick="testSound()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg text-slate-300">
-            🔔 Tes Suara Notif
-          </button>
-          <button onclick="resetTesting()" class="text-xs bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 px-3 py-1.5 rounded-lg text-red-300 font-semibold">
-            🔄 Reset Testing
-          </button>
-        </div>
-      </div>
-
-      <div class="bg-slate-900/60 border border-dashed border-slate-700 rounded-xl py-2.5 text-center text-xs font-bold tracking-widest text-slate-400 uppercase">
-        Area Meja Kasir & Dapur Pancong
-      </div>
-
-      <!-- Zona Indoor: Meja 01 - 08 -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-3">Area Indoor (Meja 01 – 08)</h2>
-        <div id="grid-indoor" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-      </div>
-
-      <!-- Zona Outdoor: Meja 09 - 15 -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-3">Area Outdoor / Teras (Meja 09 – 15)</h2>
-        <div id="grid-outdoor" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-      </div>
-    </div>
-
-    <!-- Detail Pesanan Meja Terpilih -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 h-fit sticky top-20">
-      <h2 class="font-bold text-base text-white border-b border-slate-800 pb-3 mb-4">Detail Pesanan Meja</h2>
-      <div id="table-detail-panel">
-        <p class="text-sm text-slate-400 py-10 text-center">Klik salah satu kotak meja di samping untuk melihat pesanan atau memverifikasi pembayaran.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 2: GENERATOR 15 STIKER QR -->
-  <section id="tab-qrgen" class="hidden flex-1 p-5 max-w-6xl w-full mx-auto">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6 flex flex-wrap justify-between items-end gap-4">
-      <div class="flex-1 min-w-[260px]">
-        <label class="block text-xs text-slate-400 mb-1">URL Halaman Order Vercel Kamu</label>
-        <input id="base-order-url" type="text" value="https://kasirwarkop168.vercel.app/order.html" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
-      </div>
-      <div class="flex gap-2">
-        <button onclick="generateAllQRs()" class="bg-amber-500 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs">Update Link QR</button>
-        <button onclick="printAllQRs()" class="bg-emerald-500 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs">🖨️ Print Semua 15 Stiker</button>
-      </div>
-    </div>
-
-    <div id="qr-print-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4"></div>
-  </section>
-
-  <!-- Area Cetak Struk Thermal 58mm -->
-  <div id="receipt-print-area" class="hidden"></div>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getDatabase, ref, onValue, update, get, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-
+  <script>
     const firebaseConfig = {
       apiKey: "AIzaSyBcnNJkqXx25d6j3Qgy4Iy-_MmM2HuV6Nk",
       authDomain: "warkoppancong168-dea1a.firebaseapp.com",
@@ -132,421 +46,140 @@
       projectId: "warkoppancong168-dea1a",
       storageBucket: "warkoppancong168-dea1a.firebasestorage.app",
       messagingSenderId: "588936987499",
-      appId: "1:588936987499:web:4520dadcb7d940d654422e",
-      measurementId: "G-L0BEM1LGVZ"
+      appId: "1:588936987499:web:4520dadcb7d940d654422e"
     };
 
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
 
-    const TOTAL_TABLES = 15;
-    let tablesState = {};
-    let qrOrdersState = {};
-    let productsState = [];
-    let selectedTableId = null;
-    let prevPendingCount = 0;
+    let qrOrders = {};
+    let products = [];
 
-    const currentOrigin = window.location.origin;
-    if (currentOrigin && currentOrigin.startsWith("http")) {
-      document.getElementById("base-order-url").value = `${currentOrigin}/order.html`;
-    }
-
-    setInterval(() => {
-      document.getElementById("live-clock").textContent = new Date().toLocaleString("id-ID", {
-        weekday: "short", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit"
-      });
-    }, 1000);
-
-    window.switchTab = (tabName, btnEl) => {
-      ["denah", "qrgen"].forEach(t => document.getElementById(`tab-${t}`).classList.add("hidden"));
-      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
-
-      document.querySelectorAll(".nav-tab").forEach(b => {
-        b.classList.remove("bg-amber-500", "text-slate-950", "font-bold");
-        b.classList.add("text-slate-300", "font-semibold");
-      });
-      btnEl.classList.add("bg-amber-500", "text-slate-950", "font-bold");
-      btnEl.classList.remove("text-slate-300", "font-semibold");
-
-      if (tabName === "qrgen") generateAllQRs();
-    };
-
-    window.testSound = () => {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      osc.frequency.setValueAtTime(1100, ctx.currentTime + 0.12);
-      gain.gain.setValueAtTime(0.25, ctx.currentTime);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.28);
-    };
-
-    // Pantau products agar kategori & pemotongan stock selalu akurat
-    onValue(ref(db, "warkop_data/products"), (snap) => {
-      const val = snap.val();
-      productsState = Array.isArray(val) ? val : (val ? Object.values(val) : []);
+    db.ref('warkop_data/products').on('value', snap => {
+      const raw = snap.val();
+      products = Array.isArray(raw) ? raw.filter(Boolean) : (raw ? Object.values(raw).filter(Boolean) : []);
     });
 
-    onValue(ref(db, "warkop_data/tables"), (snap) => {
-      tablesState = snap.val() || {};
-      renderDenah();
-      if (selectedTableId) inspectTable(selectedTableId);
+    db.ref('warkop_data/qr_orders').on('value', snap => {
+      qrOrders = snap.val() || {};
+      renderTables();
     });
 
-    onValue(ref(db, "warkop_data/qr_orders"), (snap) => {
-      qrOrdersState = snap.val() || {};
-      const allOrders = Object.values(qrOrdersState);
-      const pending = allOrders.filter(o => o.status === "pending");
+    function renderTables() {
+      const grid = document.getElementById('tablesGrid');
+      const pendingList = Object.entries(qrOrders)
+        .filter(([k, o]) => o && o.status === 'pending')
+        .map(([k, o]) => ({ ...o, firebaseKey: k }));
 
-      const badge = document.getElementById("qr-badge");
-      if (pending.length > 0) {
-        badge.textContent = pending.length;
-        badge.classList.remove("hidden");
-        if (pending.length > prevPendingCount) testSound();
-      } else {
-        badge.classList.add("hidden");
-      }
-      prevPendingCount = pending.length;
+      let html = '';
+      for (let i = 1; i <= 15; i++) {
+        const tableOrders = pendingList.filter(o => String(o.table) === String(i));
+        const hasOrder = tableOrders.length > 0;
+        const areaLabel = i <= 8 ? 'Indoor' : 'Outdoor';
 
-      const startOfDay = new Date().setHours(0, 0, 0, 0);
-      const todayQr = allOrders
-        .filter(o => (o.status === "paid" || o.status === "completed") && (o.paidAt || o.createdAt || 0) >= startOfDay)
-        .reduce((sum, o) => sum + Number(o.total || 0), 0);
-      document.getElementById("today-qr-revenue").textContent = `Rp ${todayQr.toLocaleString("id-ID")}`;
+        let ordersHtml = '<div style="color:#64748b; font-size:12px; padding:18px 0; text-align:center;">Meja Kosong</div>';
+        if (hasOrder) {
+          ordersHtml = tableOrders.map(ord => {
+            const timeStr = ord.createdAt ? new Date(ord.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+            const itemsHtml = (ord.items || []).map(it =>
+              `<div class="item-line ${it.isPromo ? 'promo-highlight' : ''}">• ${it.name} <strong>(${it.qty}x)</strong></div>`
+            ).join('');
+            const noteHtml = ord.note ? `<div style="font-size:11px; color:#fbbf24; margin-top:4px;">📝 ${ord.note}</div>` : '';
 
-      renderDenah();
-      if (selectedTableId) inspectTable(selectedTableId);
-    });
-
-    function renderDenah() {
-      const indoorEl = document.getElementById("grid-indoor");
-      const outdoorEl = document.getElementById("grid-outdoor");
-      let indoorHtml = "";
-      let outdoorHtml = "";
-
-      for (let i = 1; i <= TOTAL_TABLES; i++) {
-        const pad = String(i).padStart(2, "0");
-        const id = `meja_${pad}`;
-        const t = tablesState[id] || { label: `Meja ${pad}`, status: "available" };
-        const order = t.activeOrderId ? qrOrdersState[t.activeOrderId] : null;
-
-        let cardClass = "bg-emerald-950/40 border-emerald-600/70 text-emerald-300";
-        let statusLabel = "Kosong";
-        let payTag = "";
-
-        if (t.status === "pending_payment") {
-          cardClass = "bg-amber-500/20 border-amber-500 text-amber-300 animate-pulse";
-          statusLabel = "Order Baru!";
-          if (order) {
-            payTag = `<span class="mt-1.5 inline-block text-[10px] font-extrabold px-2 py-0.5 rounded bg-slate-950/70 text-white">${order.paymentMethod || "CASH"}</span>`;
-          }
-        } else if (t.status === "occupied") {
-          cardClass = "bg-sky-950/50 border-sky-500 text-sky-300";
-          statusLabel = order ? order.customerName : "Terisi";
+            return `
+              <div class="order-box">
+                <div style="display:flex; justify-content:space-between; font-size:11px; color:#94a3b8; margin-bottom:4px;">
+                  <span>👤 ${ord.customerName || 'Pelanggan'}</span>
+                  <span>⏰ ${timeStr}</span>
+                </div>
+                ${itemsHtml}
+                ${noteHtml}
+                <div style="margin-top:6px; font-weight:800; color:#4ade80; font-size:13px;">
+                  Total: Rp ${(Number(ord.total) || 0).toLocaleString('id-ID')}
+                </div>
+                <div class="btn-row">
+                  <button class="btn-acc" onclick="completeTableOrder('${ord.firebaseKey}')">✅ Lunas & Catat Omset</button>
+                  <button class="btn-del" onclick="cancelTableOrder('${ord.firebaseKey}')">✕</button>
+                </div>
+              </div>
+            `;
+          }).join('');
         }
 
-        const activeRing = selectedTableId === id ? "ring-2 ring-white" : "";
-
-        const card = `
-          <button onclick="inspectTable('${id}')" class="border-2 rounded-xl p-3.5 text-left transition hover:scale-[1.02] ${cardClass} ${activeRing}">
-            <div class="font-extrabold text-sm">${t.label}</div>
-            <div class="text-xs opacity-90 truncate mt-0.5">${statusLabel}</div>
-            ${payTag}
-          </button>
+        html += `
+          <div class="table-card ${hasOrder ? 'has-order' : ''}">
+            <div class="table-head">
+              <div>
+                <div class="table-num">Meja ${i} <span style="font-size:11px; font-weight:400; color:#94a3b8;">(${areaLabel})</span></div>
+              </div>
+              <span class="status-pill ${hasOrder ? 'active' : ''}">${hasOrder ? `${tableOrders.length} Pesanan` : 'Ready'}</span>
+            </div>
+            <div>${ordersHtml}</div>
+          </div>
         `;
-
-        if (i <= 8) indoorHtml += card;
-        else outdoorHtml += card;
       }
-
-      indoorEl.innerHTML = indoorHtml;
-      outdoorEl.innerHTML = outdoorHtml;
+      grid.innerHTML = html;
     }
 
-    window.inspectTable = (mejaId) => {
-      selectedTableId = mejaId;
-      renderDenah();
-      const panel = document.getElementById("table-detail-panel");
-      const t = tablesState[mejaId];
+    function completeTableOrder(firebaseKey) {
+      const ord = qrOrders[firebaseKey];
+      if (!ord) return;
 
-      if (!t || t.status === "available" || !t.activeOrderId) {
-        panel.innerHTML = `
-          <div class="text-center py-8">
-            <div class="text-base font-bold text-emerald-400 mb-1">${mejaId.replace("_", " ").toUpperCase()}</div>
-            <p class="text-xs text-slate-400">Meja ini sedang kosong dan siap menerima pelanggan.</p>
-          </div>
-        `;
-        return;
-      }
-
-      const order = qrOrdersState[t.activeOrderId];
-      if (!order) return;
-
-      const isQris = order.paymentMethod === "QRIS";
-      const payBadge = isQris
-        ? `<span class="bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs font-bold px-2.5 py-0.5 rounded">📱 QRIS</span>`
-        : `<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-bold px-2.5 py-0.5 rounded">💵 CASH</span>`;
-
-      const verifyText = isQris
-        ? "Verifikasi QRIS Masuk & Cetak Struk"
-        : "Terima Uang Cash & Cetak Struk";
-
-      panel.innerHTML = `
-        <div class="space-y-4">
-          <div class="flex justify-between items-start">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-extrabold text-lg text-amber-400">${order.tableLabel}</span>
-                ${payBadge}
-              </div>
-              <p class="text-sm font-semibold text-white mt-0.5">Pemesan: ${order.customerName}</p>
-              <p class="text-xs text-slate-400 mt-0.5">Catatan: ${order.note || "-"}</p>
-            </div>
-            <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 uppercase">${order.status}</span>
-          </div>
-
-          <div class="border-y border-slate-800 py-3 space-y-2">
-            ${order.items.map(i => `
-              <div class="flex justify-between text-sm">
-                <span>${i.qty}x ${i.name}</span>
-                <span class="font-semibold">Rp ${(i.price * i.qty).toLocaleString("id-ID")}</span>
-              </div>
-            `).join("")}
-          </div>
-
-          <div class="flex justify-between items-center font-extrabold text-base">
-            <span>Total Tagihan</span>
-            <span class="text-amber-400 text-lg">Rp ${Number(order.total).toLocaleString("id-ID")}</span>
-          </div>
-
-          <div class="space-y-2 pt-2">
-            ${order.status === "pending" ? `
-              <button id="btn-verify-pay" onclick="verifikasiBayar('${mejaId}', '${order.orderId}')" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 rounded-xl text-xs transition">
-                ${verifyText}
-              </button>
-            ` : `
-              <button onclick="printThermalReceiptById('${order.orderId}')" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 rounded-xl text-xs">
-                🖨️ Cetak Ulang Struk
-              </button>
-            `}
-            <button onclick="kosongkanMeja('${mejaId}', '${order.orderId}')" class="w-full bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 font-bold py-2.5 rounded-xl text-xs transition">
-              Kosongkan Meja (Selesai)
-            </button>
-          </div>
-        </div>
-      `;
-    };
-        // =========================================================================
-    // VERIFIKASI BAYAR: SIMPAN KE monthlyTransactions & POTONG stock DI products
-    // =========================================================================
-    window.verifikasiBayar = async (mejaId, orderId) => {
-      const order = qrOrdersState[orderId];
-      if (!order) return;
-
-      const btn = document.getElementById("btn-verify-pay");
-      if (btn) { btn.disabled = true; btn.textContent = "Memproses..."; }
+      const method = prompt(`Konfirmasi pembayaran Meja ${ord.table} (Total: Rp ${(ord.total || 0).toLocaleString('id-ID')})\nKetik metode bayar (Tunai / QRIS / Transfer):`, 'QRIS');
+      if (method === null) return;
 
       const now = new Date();
-      const dd = String(now.getDate()).padStart(2, "0");
-      const mm = String(now.getMonth() + 1).padStart(2, "0");
       const yyyy = now.getFullYear();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const min = String(now.getMinutes()).padStart(2, "0");
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const invoiceNo = `INV-${yyyy}${mm}${dd}-QR${ord.table}-${String(now.getTime()).slice(-3)}`;
+      const formattedDate = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const formattedTime = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
-      const tanggalStr = `${dd}/${mm}/${yyyy}`;
-      const waktuStr = `${hh}.${min}`;
-      const isQris = String(order.paymentMethod || "").trim().toUpperCase() === "QRIS";
-      const metodeStr = isQris ? "QRIS" : "Tunai";
+      db.ref('warkop_data/monthlyTransactions').once('value', snap => {
+        const rawTx = snap.val();
+        const txList = Array.isArray(rawTx) ? rawTx.filter(Boolean) : (rawTx ? Object.values(rawTx).filter(Boolean) : []);
 
-      // 1. Ambil data monthlyTransactions & products terbaru dari Firebase
-      const [txSnap, prodSnap] = await Promise.all([
-        get(ref(db, "warkop_data/monthlyTransactions")),
-        get(ref(db, "warkop_data/products"))
-      ]);
-
-      const rawTx = txSnap.val();
-      const txArray = Array.isArray(rawTx) ? [...rawTx] : (rawTx ? Object.values(rawTx) : []);
-
-      const rawProd = prodSnap.val();
-      const prodArray = Array.isArray(rawProd) ? [...rawProd] : (rawProd ? Object.values(rawProd) : []);
-
-      // Generate NoFaktur sama persis dengan pola kasir.html: INV-YYYYMMDD-XXXX
-      const monthPrefix = `INV-${yyyy}${mm}`;
-      let maxSeq = 0;
-      const uniqueInvoices = new Set();
-
-      txArray.forEach(t => {
-        const f = String(t?.NoFaktur || "").trim();
-        if (f && f !== "-" && f !== "undefined" && f !== "null") {
-          uniqueInvoices.add(f);
-          if (f.startsWith(monthPrefix)) {
-            const parts = f.split("-");
-            const seqPart = parseInt(parts[parts.length - 1], 10);
-            if (!isNaN(seqPart) && seqPart > maxSeq) maxSeq = seqPart;
+        (ord.items || []).forEach(item => {
+          if (item.isPromo && item.promoId) {
+            db.ref(`warkop_data/promos/${item.promoId}/stats`).transaction(curr => {
+              const base = curr || { totalSoldQty: 0, totalRevenue: 0, totalDiscountGiven: 0 };
+              return {
+                totalSoldQty: (Number(base.totalSoldQty) || 0) + item.qty,
+                totalRevenue: (Number(base.totalRevenue) || 0) + (item.price * item.qty),
+                totalDiscountGiven: (Number(base.totalDiscountGiven) || 0) + ((item.discountPerUnit || 0) * item.qty)
+              };
+            });
+          } else {
+            const prod = products.find(p => p.id === item.id);
+            if (prod) prod.stock = Math.max(0, (Number(prod.stock) || 0) - item.qty);
           }
-        }
-      });
 
-      const nextSeq = String(Math.max(maxSeq, uniqueInvoices.size) + 1).padStart(4, "0");
-      const noFaktur = `INV-${yyyy}${mm}${dd}-${nextSeq}`;
-
-      // 2. Masukkan setiap item pesanan ke monthlyTransactions (LENGKAP DENGAN Total & Waktu)
-      order.items.forEach(item => {
-        const prodIndex = prodArray.findIndex(p =>
-          p && (String(p.id) === String(item.id) || (p.name || "").toLowerCase() === (item.name || "").toLowerCase())
-        );
-
-        const matchedProd = prodIndex !== -1 ? prodArray[prodIndex] : null;
-        const kategori = matchedProd?.category || "lainnya";
-        const hargaSatuan = Number(item.price) || 0;
-        const qtyItem = Number(item.qty) || 0;
-
-        txArray.push({
-          NoFaktur: noFaktur,
-          Tanggal: tanggalStr,
-          Waktu: waktuStr,
-          Menu: item.name,
-          Kategori: kategori,
-          Harga: hargaSatuan,
-          Qty: qtyItem,
-          Metode: metodeStr,
-          Total: hargaSatuan * qtyItem
+          txList.push({
+            NoFaktur: invoiceNo,
+            Tanggal: formattedDate,
+            Waktu: formattedTime,
+            Menu: `${item.name} [Meja ${ord.table}]`,
+            Kategori: item.category || 'qr-meja',
+            PromoId: item.promoId || null,
+            Harga: Number(item.price) || 0,
+            Qty: Number(item.qty) || 1,
+            Metode: method.trim() || 'QRIS',
+            Total: (Number(item.price) || 0) * (Number(item.qty) || 1)
+          });
         });
 
-        if (matchedProd && typeof matchedProd.stock === "number") {
-          prodArray[prodIndex].stock = Math.max(0, matchedProd.stock - qtyItem);
-        }
+        db.ref('warkop_data/products').set(products);
+        db.ref('warkop_data/monthlyTransactions').set(txList);
+        db.ref(`warkop_data/qr_orders/${firebaseKey}`).update({ status: 'completed', completedAt: Date.now() });
+        db.ref('warkop_data/lastOrderTime').set(Date.now());
       });
-
-      // 3. Simpan perubahan ke Firebase secara bersamaan
-      await Promise.all([
-        set(ref(db, "warkop_data/monthlyTransactions"), txArray),
-        set(ref(db, "warkop_data/products"), prodArray),
-        update(ref(db, `warkop_data/qr_orders/${orderId}`), {
-          status: "paid",
-          paidAt: Date.now(),
-          noFaktur: noFaktur
-        }),
-        update(ref(db, `warkop_data/tables/${mejaId}`), {
-          status: "occupied"
-        })
-      ]);
-
-      printReceipt({ ...order, noFaktur });
-    };
-
-    window.kosongkanMeja = async (mejaId, orderId) => {
-      await update(ref(db, `warkop_data/qr_orders/${orderId}`), { status: "completed" });
-      await update(ref(db, `warkop_data/tables/${mejaId}`), { status: "available", activeOrderId: null });
-      inspectTable(mejaId);
-    };
-
-    window.printThermalReceiptById = (orderId) => {
-      const order = qrOrdersState[orderId];
-      if (order) printReceipt(order);
-    };
-
-    function printReceipt(order) {
-      const area = document.getElementById("receipt-print-area");
-      const timeStr = new Date().toLocaleString("id-ID");
-
-      area.innerHTML = `
-        <div style="text-align:center; border-bottom:1px dashed #000; padding-bottom:6px; margin-bottom:6px;">
-          <strong style="font-size:13px;">WARKOP PANCONG 168</strong><br/>
-          <span>Struk Pesanan & Dapur</span><br/>
-          <span>${timeStr}</span>
-        </div>
-        <div style="margin-bottom:6px;">
-          ${order.noFaktur ? `<div>Faktur : ${order.noFaktur}</div>` : ""}
-          <div>Lokasi : <strong>${order.tableLabel || "-"}</strong></div>
-          <div>Nama   : ${order.customerName || "-"}</div>
-          <div>Bayar  : <strong>${order.paymentMethod === "QRIS" ? "QRIS" : "Tunai"} (LUNAS)</strong></div>
-          ${order.note ? `<div>Catatan: ${order.note}</div>` : ""}
-        </div>
-        <div style="border-top:1px dashed #000; border-bottom:1px dashed #000; padding:6px 0; margin-bottom:6px;">
-          ${order.items.map(i => `
-            <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
-              <span>${i.qty}x ${i.name}</span>
-              <span>${(i.price * i.qty).toLocaleString("id-ID")}</span>
-            </div>
-          `).join("")}
-        </div>
-        <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:12px;">
-          <span>TOTAL</span>
-          <span>Rp ${Number(order.total).toLocaleString("id-ID")}</span>
-        </div>
-        <div style="text-align:center; margin-top:10px; font-size:10px;">
-          Terima kasih sudah mampir!
-        </div>
-      `;
-
-      area.classList.remove("hidden");
-      document.body.classList.add("printing-receipt");
-      window.print();
-      document.body.classList.remove("printing-receipt");
-      area.classList.add("hidden");
     }
 
-    window.generateAllQRs = () => {
-      const baseUrl = document.getElementById("base-order-url").value.trim().replace(/\/$/, "");
-      const grid = document.getElementById("qr-print-grid");
-      grid.innerHTML = "";
-
-      for (let i = 1; i <= TOTAL_TABLES; i++) {
-        const pad = String(i).padStart(2, "0");
-        const zona = i <= 8 ? "INDOOR" : "OUTDOOR";
-        const fullUrl = `${baseUrl}?meja=${pad}`;
-
-        const card = document.createElement("div");
-        card.className = "bg-white text-slate-950 rounded-2xl p-4 text-center border-2 border-slate-300 flex flex-col items-center justify-between";
-        card.innerHTML = `
-          <div>
-            <div class="text-[10px] font-extrabold tracking-widest text-amber-600 uppercase">Warkop Pancong 168</div>
-            <div class="text-lg font-black text-slate-900 mt-0.5">MEJA ${pad}</div>
-            <div class="text-[10px] font-bold text-slate-500 mb-2">${zona}</div>
-          </div>
-          <div id="qr-canvas-${pad}" class="p-2 bg-white border border-slate-200 rounded-xl my-1"></div>
-          <div class="mt-2">
-            <p class="text-[10px] font-bold text-slate-800">SCAN UNTUK PESAN</p>
-            <p class="text-[9px] text-slate-500">Pilih Menu • Bayar Cash / QRIS</p>
-          </div>
-        `;
-        grid.appendChild(card);
-
-        new QRCode(document.getElementById(`qr-canvas-${pad}`), {
-          text: fullUrl,
-          width: 120,
-          height: 120,
-          correctLevel: QRCode.CorrectLevel.M
-        });
-      }
-    };
-
-    window.printAllQRs = () => {
-      generateAllQRs();
-      setTimeout(() => {
-        document.body.classList.add("printing-qr");
-        window.print();
-        document.body.classList.remove("printing-qr");
-      }, 300);
-    };
-
-    window.resetTesting = async () => {
-      if (!confirm("Hapus semua data qr_orders dan reset status 15 meja ke Kosong?")) return;
-      await Promise.all([
-        set(ref(db, "warkop_data/qr_orders"), null),
-        set(ref(db, "warkop_data/tables"), null)
-      ]);
-      selectedTableId = null;
-      document.getElementById("table-detail-panel").innerHTML = `
-        <p class="text-sm text-slate-400 py-10 text-center">Klik salah satu kotak meja di samping untuk melihat pesanan atau memverifikasi pembayaran.</p>
-      `;
-      alert("Berhasil! Semua 15 meja sudah kembali Kosong.");
-    };
+    function cancelTableOrder(firebaseKey) {
+      if (!confirm('Batalkan / hapus pesanan meja ini?')) return;
+      db.ref(`warkop_data/qr_orders/${firebaseKey}`).remove();
+    }
   </script>
 </body>
 </html>
