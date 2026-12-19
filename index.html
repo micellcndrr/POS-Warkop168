@@ -8,6 +8,11 @@
   <!-- Firebase SDK (Cloud Real-Time Sync) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body { background-color: #f8fafc; color: #1e293b; height: 100vh; display: flex; overflow: hidden; }
@@ -353,9 +358,28 @@
     }
   </style>
 </head>
+  
 <body>
-
-  <div class="container">
+  <body>
+  <!-- LAYAR LOGIN WAJIB (Tampil pertama kali sebelum dashboard kasir) -->
+  <div id="loginScreen" style="position:fixed; inset:0; background:#0f172a; z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#1e293b; border:1px solid #334155; padding:28px 24px; border-radius:16px; width:100%; max-width:360px; text-align:center; color:#f8fafc; box-shadow:0 20px 25px -5px rgba(0,0,0,0.5);">
+      <h2 style="font-size:20px; font-weight:700; margin-bottom:6px;">Warkop Pancong 168</h2>
+      <p style="font-size:13px; color:#94a3b8; margin-bottom:20px;">Silakan login untuk mengakses kasir &amp; dashboard</p>
+      <form onsubmit="handleFirebaseLogin(event)">
+        <input type="email" id="fbLoginEmail" placeholder="Email (contoh: kasir@warkop168.com)" required
+          style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:13px; outline:none;" />
+        <input type="password" id="fbLoginPass" placeholder="Password" required
+          style="width:100%; padding:12px; margin-bottom:14px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:13px; outline:none;" />
+        <button type="submit" id="fbLoginBtn"
+          style="width:100%; padding:12px; border:none; border-radius:8px; background:#0ea5e9; color:#fff; font-size:14px; font-weight:700; cursor:pointer;">
+          🔐 Masuk ke Kasir
+        </button>
+      </form>
+      <p id="fbLoginError" style="color:#f87171; font-size:12px; margin-top:12px; min-height:16px;"></p>
+    </div>
+  </div>
+    <div class="container" id="mainAppContainer" style="display: none;">
     <div class="menu-panel">
       <div class="top-header">
         <div class="header-left">
@@ -2720,6 +2744,64 @@
       updateOwnerDashboardSummaryCards();
       renderHistoryTable();
       alert('✅ Seluruh transaksi nyangkut berhasil dibersihkan dari Cloud dan perangkat.');
+    }
+
+        renderMenuFilter();
+    refreshPromoDropdownAndCart();
+    updateOwnerDashboardSummaryCards();
+
+        /* =================================================================
+       11. FIREBASE AUTHENTICATION (KUNCI AKSES SEBELUM DASHBOARD)
+       ================================================================= */
+    const auth = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth() : null;
+
+    if (auth) {
+      auth.onAuthStateChanged((user) => {
+        const loginScreen = document.getElementById('loginScreen');
+        const mainContainer = document.getElementById('mainAppContainer');
+        if (user) {
+          // Sudah login -> buka kasir
+          if (loginScreen) loginScreen.style.display = 'none';
+          if (mainContainer) mainContainer.style.display = 'flex';
+        } else {
+          // Belum login -> kunci & tampilkan form login
+          if (loginScreen) loginScreen.style.display = 'flex';
+          if (mainContainer) mainContainer.style.display = 'none';
+        }
+      });
+    }
+
+    async function handleFirebaseLogin(e) {
+      e.preventDefault();
+      if (!auth) {
+        alert('Firebase Auth belum termuat.');
+        return;
+      }
+      const email = document.getElementById('fbLoginEmail').value.trim();
+      const pass = document.getElementById('fbLoginPass').value;
+      const errEl = document.getElementById('fbLoginError');
+      const btn = document.getElementById('fbLoginBtn');
+
+      errEl.textContent = '';
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+
+      try {
+        await auth.signInWithEmailAndPassword(email, pass);
+        document.getElementById('fbLoginPass').value = '';
+      } catch (err) {
+        errEl.textContent = 'Email atau password salah! Silakan cek kembali.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔐 Masuk ke Kasir';
+      }
+    }
+
+    function handleFirebaseLogout() {
+      if (!auth) return;
+      if (confirm('Yakin ingin keluar dari akun kasir?')) {
+        auth.signOut();
+      }
     }
 
     function confirmCashPayment() {
