@@ -361,33 +361,63 @@
   
 <body>
   <body>
-  <!-- LAYAR LOGIN WAJIB (Tampil pertama kali sebelum dashboard kasir) -->
-  <div id="loginScreen" style="position:fixed; inset:0; background:#0f172a; z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px;">
-    <div style="background:#1e293b; border:1px solid #334155; padding:28px 24px; border-radius:16px; width:100%; max-width:360px; text-align:center; color:#f8fafc; box-shadow:0 20px 25px -5px rgba(0,0,0,0.5);">
-      <h2 style="font-size:20px; font-weight:700; margin-bottom:6px;">Warkop Pancong 168</h2>
-      <p style="font-size:13px; color:#94a3b8; margin-bottom:20px;">Silakan login untuk mengakses kasir &amp; dashboard</p>
-      <form onsubmit="handleFirebaseLogin(event)">
-        <input type="email" id="fbLoginEmail" placeholder="Email (contoh: kasir@warkop168.com)" required
-          style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:13px; outline:none;" />
-        <input type="password" id="fbLoginPass" placeholder="Password" required
-          style="width:100%; padding:12px; margin-bottom:14px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:13px; outline:none;" />
-        <button type="submit" id="fbLoginBtn"
-          style="width:100%; padding:12px; border:none; border-radius:8px; background:#0ea5e9; color:#fff; font-size:14px; font-weight:700; cursor:pointer;">
-          🔐 Masuk ke Kasir
-        </button>
-      </form>
-      <p id="fbLoginError" style="color:#f87171; font-size:12px; margin-top:12px; min-height:16px;"></p>
-    </div>
+<!-- LAYAR LOGIN UTAMA (KASIR + TOMBOL ADMIN NUMPAD PIN 0809) -->
+<div id="loginScreen" style="position:fixed; inset:0; background:#0f172a; z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#1e293b; border:1px solid #334155; padding:28px 24px; border-radius:16px; width:100%; max-width:360px; text-align:center; color:#f8fafc; box-shadow:0 20px 25px -5px rgba(0,0,0,0.5);">
+    <h2 style="font-size:20px; font-weight:700; margin-bottom:6px;">Warkop Pancong 168</h2>
+    <p style="font-size:13px; color:#94a3b8; margin-bottom:20px;">Silakan login untuk mengakses kasir</p>
+
+    <form onsubmit="handleFirebaseLogin(event); return false;">
+      <input type="email" id="fbLoginEmail" placeholder="Email (contoh: kasir@warkop168.com)" required
+        style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:13px; outline:none;" />
+      <input type="password" id="fbLoginPass" placeholder="Password" required
+        style="width:100%; padding:12px; margin-bottom:14px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:13px; outline:none;" />
+      <button type="submit" id="fbLoginBtn"
+        style="width:100%; padding:12px; border:none; border-radius:8px; background:#0ea5e9; color:#fff; font-size:14px; font-weight:700; cursor:pointer;">
+        🔐 Masuk ke Kasir
+      </button>
+    </form>
+
+    <p id="fbLoginError" style="color:#f87171; font-size:12px; margin-top:10px; min-height:16px;"></p>
+
+    <div style="border-top:1px solid #334155; margin:16px 0 14px;"></div>
+
+    <!-- TOMBOL ADMIN DI HALAMAN LOGIN -->
+    <button type="button" onclick="openLoginAdminPin()"
+      style="width:100%; padding:10px; border:1px solid #475569; border-radius:8px; background:#0f172a; color:#f8fafc; font-size:13px; font-weight:600; cursor:pointer;">
+      🔑 Masuk sebagai Admin (PIN)
+    </button>
   </div>
-    <div class="container" id="mainAppContainer" style="display: none;">
-    <div class="menu-panel">
-      <div class="top-header">
-        <div class="header-left">
-          <h1 class="header-title">Warkop Pancong 168</h1>
-          <span id="cloudStatusBadge" class="cloud-badge">⏳ Menghubungkan Cloud...</span>
-        </div>
-        <button class="btn-header" onclick="loginAdmin()">🔑 Dashboard Owner</button>
-      </div>
+</div>
+
+<!-- MODAL NUMPAD PIN ADMIN DARI LOGIN PAGE (PIN: 0809) -->
+<div id="loginAdminPinModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:1000000; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#1e293b; border:1px solid #334155; border-radius:16px; width:100%; max-width:300px; text-align:center; padding:24px 20px; color:#f8fafc;">
+    <h3 style="margin-bottom:4px; font-size:18px;">🔑 PIN Admin</h3>
+    <p style="font-size:12px; color:#94a3b8; margin-bottom:14px;">Masukkan PIN angka Owner</p>
+
+    <input type="password" id="loginAdminPinDisplay" readonly
+      style="width:100%; font-size:24px; letter-spacing:8px; text-align:center; padding:10px; border:1px solid #475569; border-radius:8px; background:#0f172a; color:#fff; margin-bottom:14px; outline:none;"
+      placeholder="••••" />
+
+    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:12px;">
+      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('1')">1</button>
+      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('2')">2</button>
+      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('3')">3</button>
+      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('4')">4</button>
+      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('5')">5</button>
+      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('6')">6</button>
+      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('7')">7</button>
+      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('8')">8</button>
+      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('9')">9</button>
+      <button type="button" style="padding:14px; font-size:13px; border-radius:8px; border:1px solid #7f1d1d; background:#450a0a; color:#fca5a5; cursor:pointer;" onclick="clearLoginPin()">Hapus</button>
+      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('0')">0</button>
+      <button type="button" style="padding:14px; font-size:13px; font-weight:700; border-radius:8px; border:none; background:#16a34a; color:#fff; cursor:pointer;" onclick="submitLoginAdminPin()">Masuk</button>
+    </div>
+
+    <p id="loginAdminPinError" style="color:#f87171; font-size:12px; min-height:16px; margin-bottom:8px;"></p>
+    <button type="button" onclick="closeLoginAdminPin()" style="background:transparent; border:none; color:#94a3b8; font-size:13px; cursor:pointer;">Batal</button>
+  </div>
 
       <!-- Notifikasi Tanpa Pesanan (30 Menit) -->
       <div id="idleAlertBanner" class="idle-alert-banner">
@@ -2778,8 +2808,7 @@ db.ref('warkop_data/activeCart').on('value', (snapshot) => {
         }
       });
     }
-
-    async function handleFirebaseLogin(e) {
+        async function handleFirebaseLogin(e) {
       e.preventDefault();
       if (!auth) {
         alert('Firebase Auth belum termuat.');
@@ -2804,6 +2833,8 @@ db.ref('warkop_data/activeCart').on('value', (snapshot) => {
         btn.textContent = '🔐 Masuk ke Kasir';
       }
     }
+
+
 
     function handleFirebaseLogout() {
       if (!auth) return;
