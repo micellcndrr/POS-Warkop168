@@ -6,10 +6,8 @@
   <title>Warkop Pancong 168</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <!-- Firebase SDK (Cloud Real-Time Sync) -->
-    <!-- Firebase SDK (Cloud Real-Time Sync) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body { background-color: #f8fafc; color: #1e293b; height: 100vh; display: flex; overflow: hidden; }
@@ -355,114 +353,17 @@
     }
   </style>
 </head>
-  
 <body>
-  <body>
-<!-- LAYAR LOGIN UTAMA (KASIR + TOMBOL ADMIN NUMPAD PIN 0809) -->
-<div id="loginScreen" style="position:fixed; inset:0; background:#0f172a; z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px;">
-  <div style="background:#1e293b; border:1px solid #334155; padding:28px 24px; border-radius:16px; width:100%; max-width:360px; text-align:center; color:#f8fafc; box-shadow:0 20px 25px -5px rgba(0,0,0,0.5);">
-    <h2 style="font-size:20px; font-weight:700; margin-bottom:6px;">Warkop Pancong 168</h2>
-    <p style="font-size:13px; color:#94a3b8; margin-bottom:20px;">Silakan login untuk mengakses kasir</p>
 
-    <form onsubmit="handleFirebaseLogin(event); return false;">
-      <input type="email" id="fbLoginEmail" placeholder="Email (contoh: kasir@warkop168.com)" required
-        style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:13px; outline:none;" />
-      <input type="password" id="fbLoginPass" placeholder="Password" required
-        style="width:100%; padding:12px; margin-bottom:14px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:13px; outline:none;" />
-      <button type="submit" id="fbLoginBtn"
-        style="width:100%; padding:12px; border:none; border-radius:8px; background:#0ea5e9; color:#fff; font-size:14px; font-weight:700; cursor:pointer;">
-        🔐 Masuk ke Kasir
-      </button>
-    </form>
-
-    <p id="fbLoginError" style="color:#f87171; font-size:12px; margin-top:10px; min-height:16px;"></p>
-
-    <div style="border-top:1px solid #334155; margin:16px 0 14px;"></div>
-
-    <!-- TOMBOL ADMIN DI HALAMAN LOGIN -->
-    <button type="button" onclick="openLoginAdminPin()"
-      style="width:100%; padding:10px; border:1px solid #475569; border-radius:8px; background:#0f172a; color:#f8fafc; font-size:13px; font-weight:600; cursor:pointer;">
-      🔑 Masuk sebagai Admin (PIN)
-    </button>
-  </div>
-</div>
-
-<body>
-<!-- LAYAR LOGIN UTAMA (KASIR + TOMBOL ADMIN NUMPAD PIN 0809) -->
-<div id="loginScreen" style="position:fixed; inset:0; background:#0f172a; z-index:999999; display:flex; align-items:center; justify-content:center; padding:16px;">
-  <div style="background:#1e293b; border:1px solid #334155; padding:28px 24px; border-radius:16px; width:100%; max-width:360px; text-align:center; color:#f8fafc; box-shadow:0 20px 25px -5px rgba(0,0,0,0.5);">
-    <h2 style="font-size:20px; font-weight:700; margin-bottom:6px;">Warkop Pancong 168</h2>
-    <p style="font-size:13px; color:#94a3b8; margin-bottom:20px;">Silakan login untuk mengakses kasir</p>
-
-    <form onsubmit="return false;">
-      <input type="email" id="fbLoginEmail" placeholder="Email (contoh: admin@gmail.com)" required
-        style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:13px; outline:none;" />
-      <input type="password" id="fbLoginPass" placeholder="Password" required
-        style="width:100%; padding:12px; margin-bottom:14px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:13px; outline:none;" />
-      <button type="button" id="fbLoginBtn" onclick="handleFirebaseLogin()"
-        style="width:100%; padding:12px; border:none; border-radius:8px; background:#0ea5e9; color:#fff; font-size:14px; font-weight:700; cursor:pointer;">
-        🔐 Masuk ke Kasir
-      </button>
-    </form>
-
-    <p id="fbLoginError" style="color:#f87171; font-size:12px; margin-top:10px; min-height:16px;"></p>
-
-    <div style="border-top:1px solid #334155; margin:16px 0 14px;"></div>
-
-    <!-- TOMBOL ADMIN DI HALAMAN LOGIN -->
-    <button type="button" onclick="openLoginAdminPin()"
-      style="width:100%; padding:10px; border:1px solid #475569; border-radius:8px; background:#0f172a; color:#f8fafc; font-size:13px; font-weight:600; cursor:pointer;">
-      🔑 Masuk sebagai Admin (PIN)
-    </button>
-  </div>
-</div>
-
-<!-- MODAL NUMPAD PIN ADMIN DARI LOGIN PAGE (PIN: 0809) -->
-<div id="loginAdminPinModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:1000000; align-items:center; justify-content:center; padding:16px;">
-  <div style="background:#1e293b; border:1px solid #334155; border-radius:16px; width:100%; max-width:300px; text-align:center; padding:24px 20px; color:#f8fafc;">
-    <h3 style="margin-bottom:4px; font-size:18px;">🔑 PIN Admin</h3>
-    <p style="font-size:12px; color:#94a3b8; margin-bottom:14px;">Masukkan PIN angka Owner</p>
-
-    <input type="password" id="loginAdminPinDisplay" readonly
-      style="width:100%; font-size:24px; letter-spacing:8px; text-align:center; padding:10px; border:1px solid #475569; border-radius:8px; background:#0f172a; color:#fff; margin-bottom:14px; outline:none;"
-      placeholder="••••" />
-
-    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:12px;">
-      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('1')">1</button>
-      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('2')">2</button>
-      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('3')">3</button>
-      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('4')">4</button>
-      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('5')">5</button>
-      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('6')">6</button>
-      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('7')">7</button>
-      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('8')">8</button>
-      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('9')">9</button>
-      <button type="button" style="padding:14px; font-size:13px; border-radius:8px; border:1px solid #7f1d1d; background:#450a0a; color:#fca5a5; cursor:pointer;" onclick="clearLoginPin()">Hapus</button>
-      <button type="button" style="padding:14px; font-size:18px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; cursor:pointer;" onclick="pressLoginPin('0')">0</button>
-      <button type="button" style="padding:14px; font-size:13px; font-weight:700; border-radius:8px; border:none; background:#16a34a; color:#fff; cursor:pointer;" onclick="submitLoginAdminPin()">Masuk</button>
-    </div>
-
-    <p id="loginAdminPinError" style="color:#f87171; font-size:12px; min-height:16px; margin-bottom:8px;"></p>
-    <button type="button" onclick="closeLoginAdminPin()" style="background:transparent; border:none; color:#94a3b8; font-size:13px; cursor:pointer;">Batal</button>
-  </div>
-</div>
-
-  <div class="container" id="mainAppContainer" style="display: none;">
+  <div class="container">
     <div class="menu-panel">
       <div class="top-header">
         <div class="header-left">
           <h1 class="header-title">Warkop Pancong 168</h1>
-          <span id="cloudStatusBadge" class="cloud-badge">Menghubungkan...</span>
+          <span id="cloudStatusBadge" class="cloud-badge">⏳ Menghubungkan Cloud...</span>
         </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn-header" onclick="loginAdmin()">🔑 Dashboard Owner</button>
-          <button class="btn-header" style="background:#dc2626;" onclick="handleFirebaseLogout()">🚪 Keluar</button>
-        </div>
+        <button class="btn-header" onclick="loginAdmin()">🔑 Dashboard Owner</button>
       </div>
-
-    <p id="loginAdminPinError" style="color:#f87171; font-size:12px; min-height:16px; margin-bottom:8px;"></p>
-    <button type="button" onclick="closeLoginAdminPin()" style="background:transparent; border:none; color:#94a3b8; font-size:13px; cursor:pointer;">Batal</button>
-  </div>
 
       <!-- Notifikasi Tanpa Pesanan (30 Menit) -->
       <div id="idleAlertBanner" class="idle-alert-banner">
@@ -1807,6 +1708,22 @@
         }
       });
 
+      db.ref('warkop_data/activeCart').on('value', (snapshot) => {
+        const raw = snapshot.val();
+        if (!hasSyncedInitialCart) {
+          hasSyncedInitialCart = true;
+          if (!raw && cart.length > 0) {
+            db.ref('warkop_data/activeCart').set(cart);
+            updateCart();
+            return;
+          }
+        }
+        const cloudCart = Array.isArray(raw) ? raw.filter(Boolean) : (raw ? Object.values(raw).filter(Boolean) : []);
+        cart = cloudCart;
+        localStorage.setItem('warkop_active_cart', JSON.stringify(cart));
+        updateCart();
+      });
+
       db.ref('warkop_data/promos').on('value', (snapshot) => {
         const raw = snapshot.val();
         promos = Array.isArray(raw) ? raw.filter(Boolean) : (raw ? Object.values(raw).filter(Boolean) : []);
@@ -2805,108 +2722,6 @@
       alert('✅ Seluruh transaksi nyangkut berhasil dibersihkan dari Cloud dan perangkat.');
     }
 
-        renderMenuFilter();
-    refreshPromoDropdownAndCart();
-    updateOwnerDashboardSummaryCards();
-
-        /* =================================================================
-       11. FIREBASE AUTHENTICATION (KUNCI AKSES SEBELUM DASHBOARD)
-       ================================================================= */
-        window.handleFirebaseLogin = async function (e) {
-      if (e) e.preventDefault();
-      const email = (document.getElementById('fbLoginEmail')?.value || '').trim();
-      const pass = document.getElementById('fbLoginPass')?.value || '';
-      const errEl = document.getElementById('fbLoginError');
-      const btn = document.getElementById('fbLoginBtn');
-
-      if (!email || !pass) {
-        errEl.textContent = 'Email dan password wajib diisi!';
-        return false;
-      }
-      if (!auth) {
-        errEl.textContent = 'Firebase Auth belum termuat.';
-        return false;
-      }
-
-      errEl.textContent = '';
-      btn.disabled = true;
-      btn.textContent = 'Memeriksa...';
-
-      try {
-        await auth.signInWithEmailAndPassword(email, pass);
-        document.getElementById('fbLoginPass').value = '';
-      } catch (err) {
-        errEl.textContent = 'Gagal: ' + err.message;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '🔐 Masuk ke Kasir';
-      }
-      return false;
-    };
-
-    window.handleFirebaseLogout = function () {
-      if (!auth) return;
-      if (confirm('Yakin ingin keluar dari akun kasir?')) {
-        auth.signOut();
-      }
-    };
-
-    const LOGIN_ADMIN_PIN = "0809";
-    let typedLoginAdminPin = "";
-
-    function openLoginAdminPin() {
-      typedLoginAdminPin = "";
-      document.getElementById('loginAdminPinDisplay').value = "";
-      document.getElementById('loginAdminPinError').innerText = "";
-      document.getElementById('loginAdminPinModal').style.display = 'flex';
-    }
-
-    function closeLoginAdminPin() {
-      document.getElementById('loginAdminPinModal').style.display = 'none';
-    }
-
-    function pressLoginPin(num) {
-      if (typedLoginAdminPin.length >= 6) return;
-      typedLoginAdminPin += num;
-      document.getElementById('loginAdminPinDisplay').value = typedLoginAdminPin;
-      document.getElementById('loginAdminPinError').innerText = "";
-    }
-
-    function clearLoginPin() {
-      typedLoginAdminPin = "";
-      document.getElementById('loginAdminPinDisplay').value = "";
-      document.getElementById('loginAdminPinError').innerText = "";
-    }
-
-    function submitLoginAdminPin() {
-      if (typedLoginAdminPin === LOGIN_ADMIN_PIN) {
-        closeLoginAdminPin();
-        document.getElementById('loginScreen').style.display = 'none';
-        document.getElementById('mainAppContainer').style.display = 'flex';
-        isOwnerLoggedIn = true;
-        updateVoidPinUI();
-        updateOwnerDashboardSummaryCards();
-        renderAdminStockTable();
-        populateRestockSelect();
-        document.getElementById('qrisUrlInput').value = savedQrisUrl;
-        document.getElementById('ownerWaInput').value = savedOwnerWa;
-        document.getElementById('adminModal').style.display = 'flex';
-      } else {
-        document.getElementById('loginAdminPinError').innerText = "❌ PIN salah!";
-        typedLoginAdminPin = "";
-        document.getElementById('loginAdminPinDisplay').value = "";
-      }
-    }
-
-
-
-    function handleFirebaseLogout() {
-      if (!auth) return;
-      if (confirm('Yakin ingin keluar dari akun kasir?')) {
-        auth.signOut();
-      }
-    }
-
     function confirmCashPayment() {
       const calc = calculateCartFinancials();
       const cash = parseFloat(document.getElementById('cashAmountInput').value) || 0;
@@ -3041,7 +2856,7 @@
       resetIdleOrderTimer();
     }
 
-         function clearCartSilent() {
+    function clearCartSilent() {
       cart = [];
       saveActiveCart();
       removeCartPromoCode();
