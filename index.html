@@ -1732,15 +1732,23 @@
         }
       });
 
-      db.ref('warkop_data/activeCart').on('value', (snapshot) => {
-        const raw = snapshot.val();
-        if (!hasSyncedInitialCart) {
-          hasSyncedInitialCart = true;
-          if (!raw && cart.length > 0) {
-            db.ref('warkop_data/activeCart').set(cart);
-            updateCart();
-            return;
-          }
+     /* Hapus atau matikan blok ini agar keranjang tidak ketimpa perangkat lain
+db.ref('warkop_data/activeCart').on('value', (snapshot) => {
+  const raw = snapshot.val();
+  if (!hasSyncedInitialCart) {
+    hasSyncedInitialCart = true;
+    if (!raw && cart.length > 0) {
+      db.ref('warkop_data/activeCart').set(cart);
+      updateCart();
+      return;
+    }
+  }
+  const cloudCart = Array.isArray(raw) ? raw.filter(Boolean) : (raw ? Object.values(raw).filter(Boolean) : []);
+  cart = cloudCart;
+  localStorage.setItem('warkop_active_cart', JSON.stringify(cart));
+  updateCart();
+});
+*/
         }
         const cloudCart = Array.isArray(raw) ? raw.filter(Boolean) : (raw ? Object.values(raw).filter(Boolean) : []);
         cart = cloudCart;
