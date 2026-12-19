@@ -2940,7 +2940,9 @@
 
     function clearCartSilent() {
       cart = [];
-      saveActiveCart();
+     function saveActiveCart() {
+  localStorage.setItem('warkop_active_cart', JSON.stringify(cart));
+} 
       removeCartPromoCode();
       document.getElementById('cashAmountInput').value = '';
       document.getElementById('cashChangeText').innerText = 'Rp 0';
