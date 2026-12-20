@@ -357,7 +357,10 @@
 
   <div class="container">
     <div class="menu-panel">
-      <div class="top-header">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-header" style="background:#d97706;" onclick="loginManager()">🧑‍💼 Dashboard Manager</button>
+          <button class="btn-header" onclick="loginAdmin()">🔑 Dashboard Owner</button>
+        </div>
         <div class="header-left">
           <h1 class="header-title">Warkop Pancong 168</h1>
           <span id="cloudStatusBadge" class="cloud-badge">⏳ Menghubungkan Cloud...</span>
@@ -654,6 +657,92 @@
     </div>
   </div>
 
+    <!-- Modal Dashboard Manager (PIN: 0809 — HANYA PIN VOID, STOCK OPNAME, RESTOK, TAMBAH MENU & EDIT STOK/HARGA) -->
+  <div id="managerModal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 860px; height: 90vh;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 2px solid #f1f5f9; padding-bottom:10px; margin-bottom:10px;">
+        <div>
+          <h3>🧑‍💼 Dashboard Manager — Operasional Stok & Menu</h3>
+          <small style="color:#64748b;">Akses: PIN Void 4 Angka, Stock Opname, Barang Masuk, Tambah Menu Baru & Edit Stok/Harga (Tanpa Hapus & Tanpa Keuangan).</small>
+        </div>
+        <button onclick="logoutManager()" style="background:#dc2626; color:#fff; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-weight:600;">🔒 Logout</button>
+      </div>
+
+      <!-- Tombol Utama Stock Opname -->
+      <div style="margin-bottom:8px;">
+        <button onclick="openStockOpnameFromManager()" class="btn-owner-tool" style="width:100%; background:#d97706; font-size:13px; padding:11px;">📋 Buka Stock Opname Cepat</button>
+      </div>
+
+      <!-- PIN Void Acak 4 Angka (Otomatis Sinkron dengan Dashboard Owner) -->
+      <div class="void-pin-card" style="margin-bottom:10px;">
+        <div>
+          <div style="font-size:12px; font-weight:700; color:#991b1b;">🔐 PIN Void / Hapus Pesanan Kasir (4 Angka Acak)</div>
+          <div style="font-size:11px; color:#7f1d1d;">Otomatis teracak ulang setelah dipakai mengurangi/menghapus keranjang.</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="managerVoidPinDisplay" class="void-pin-code">----</span>
+          <button type="button" onclick="regenerateVoidPin(true)" style="background:#dc2626; color:#fff; border:none; padding:8px 10px; border-radius:6px; font-size:11px; font-weight:600; cursor:pointer;">🔄 Acak Baru</button>
+        </div>
+      </div>
+
+      <!-- Tambah Stok / Barang Masuk -->
+      <div class="admin-section-box" style="background:#fef3c7; border-color:#fde68a;">
+        <div class="admin-section-title" style="color:#92400e;">
+          <span>📥 Input Barang Masuk (Tambah Stok & Catat Log)</span>
+        </div>
+        <form class="admin-form-grid-4" onsubmit="submitRestockManager(event)">
+          <select id="mgrRestockProductSelect" class="input-field" style="margin:0;" required></select>
+          <input type="number" id="mgrRestockQtyInput" inputmode="numeric" class="input-field" placeholder="+Qty" min="1" required style="margin:0;">
+          <input type="text" id="mgrRestockNoteInput" class="input-field" placeholder="Keterangan (ex: Belanja pagi)" required style="margin:0;">
+          <button type="submit" style="background:#d97706; color:#fff; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:600;">+ Restok</button>
+        </form>
+      </div>
+
+      <!-- Buat Menu Baru -->
+      <div class="admin-section-box">
+        <div class="admin-section-title">
+          <span>+ Buat Menu Baru</span>
+        </div>
+        <form class="admin-form-grid-5" onsubmit="addNewProductManager(event)">
+          <input type="text" id="mgrNewName" class="input-field" placeholder="Nama Menu" required style="margin:0;">
+          <input type="number" id="mgrNewPrice" inputmode="numeric" class="input-field" placeholder="Harga (Rp)" required style="margin:0;">
+          <select id="mgrNewCategory" class="input-field" style="margin:0;">
+            <option value="makanan">Makanan</option>
+            <option value="minuman">Minuman</option>
+            <option value="rice bowl">Rice Bowl</option>
+            <option value="roti bakar">Roti Bakar</option>
+            <option value="pisang bakar">Pisang Bakar</option>
+            <option value="cemilan">Cemilan</option>
+            <option value="kopi">Kopi</option>
+            <option value="malaka">Malaka</option>
+            <option value="coklat">Coklat</option>
+            <option value="soda">Soda</option>
+            <option value="nutrisari">Nutrisari</option>
+            <option value="susu">Susu</option>
+          </select>
+          <input type="number" id="mgrNewStock" inputmode="numeric" class="input-field" placeholder="Stok Awal" required style="margin:0;">
+          <button type="submit" style="background:#2563eb; color:#fff; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:600;">Simpan</button>
+        </form>
+      </div>
+
+      <!-- Tabel Kelola Menu (TANPA TOMBOL HAPUS) -->
+      <div style="margin-top:12px; flex:1; overflow-y:auto;">
+        <h4 style="margin-bottom:6px; font-size:13px;">Kelola Harga & Stok Menu (Tekan ✓ untuk Simpan — Hapus Terkunci)</h4>
+        <div style="overflow-x:auto;">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Nama Menu</th>
+                <th>Harga (Rp)</th>
+                <th>Stok Saat Ini</th>
+              </tr>
+            </thead>
+            <tbody id="managerStockTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
   <!-- Modal Admin Dashboard (KHUSUS OWNER) -->
   <div id="adminModal" class="modal-overlay">
     <div class="modal-content" style="max-width: 880px; height: 92vh;">
