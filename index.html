@@ -1625,6 +1625,7 @@
     let savedGeminiApiKey = localStorage.getItem('warkop_gemini_api_key') || '';
 
     const adminPin = '1122';
+
     let isOwnerLoggedIn = false;
     let currentHistoryViewMode = 'kasir';
     let opnameDrafts = {};
@@ -2072,8 +2073,9 @@
  }
 
  function loginManager() {
+ const managerPin = '0809';
    const inputPin = prompt('Masukkan PIN Manager:');
-   if (inputPin === managerPin || inputPin === adminPin) {
+   if (inputPin === managerPin) {
      isManagerLoggedIn = true;
      updateVoidPinUI();
      renderManagerStockTable();
