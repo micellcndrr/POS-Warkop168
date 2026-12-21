@@ -3613,7 +3613,8 @@
     }
 
     function saveAllStockOpname() {
-      if (!canManageStockAndMenu()) return;.
+      if (!canManageStockAndMenu()) return;
+    
       const entries = Object.entries(opnameDrafts);
       if (entries.length === 0) {
         alert('Belum ada angka Stok Fisik yang diisi!');
