@@ -2093,40 +2093,28 @@
    if (inputPin === managerPin) {
      isManagerLoggedIn = true;
              updateVoidPinUI();
-        updateManagerSummaryCards();
-
-     renderManagerStockTable();
-     populateManagerRestockSelect();
-     document.getElementById('managerModal').style.display = 'flex';
-   } else if (inputPin !== null) {
-     alert('PIN Manager Salah! Akses Ditolak.');
-   }
-    function updateManagerSummaryCards() {
+          function updateManagerSummaryCards() {
       const omsetEl = document.getElementById('mgrSummaryOmset');
       const expEl = document.getElementById('mgrSummaryExpense');
       const profitEl = document.getElementById('mgrSummaryProfit');
       if (!omsetEl || !expEl || !profitEl) return;
 
-      const ownerOmset = document.getElementById('adminMonthlyRevenue') || document.getElementById('ownerTotalOmset');
-      const ownerExp = document.getElementById('adminMonthlyExpense') || document.getElementById('ownerTotalExpense');
-      const ownerProfit = document.getElementById('adminMonthlyProfit') || document.getElementById('ownerTotalProfit');
+      // Pastikan perhitungan dashboard owner jalan dulu agar angka terbaru terisi
+            if (typeof updateOwnerDashboardSummaryCards === 'function') {
+        updateOwnerDashboardSummaryCards();
+      }
 
-      if (typeof monthlyTransactions !== 'undefined' && typeof expenses !== 'undefined') {
-        const totalOmset = monthlyTransactions.reduce((sum, t) => sum + (Number(t.Total) || Number(t.total) || 0), 0);
-        const totalExp = expenses.reduce((sum, e) => sum + (Number(e.Nominal) || Number(e.nominal) || Number(e.amount) || 0), 0);
-        const labaBersih = totalOmset - totalExp;
-        omsetEl.innerText = 'Rp ' + totalOmset.toLocaleString('id-ID');
-        expEl.innerText = 'Rp ' + totalExp.toLocaleString('id-ID');
-        profitEl.innerText = 'Rp ' + labaBersih.toLocaleString('id-ID');
-      } else if (ownerOmset && ownerExp && ownerProfit) {
+      const ownerOmset = document.getElementById('ownerCardOmset');
+      const ownerExp = document.getElementById('ownerCardExpense');
+      const ownerProfit = document.getElementById('ownerCardProfit');
+
+      if (ownerOmset && ownerExp && ownerProfit) {
         omsetEl.innerText = ownerOmset.innerText;
         expEl.innerText = ownerExp.innerText;
         profitEl.innerText = ownerProfit.innerText;
       }
     }
-
  }
-
  function logoutManager() {
    isManagerLoggedIn = false;
    document.getElementById('managerModal').style.display = 'none';
@@ -4954,6 +4942,7 @@
     renderMenuFilter();
     refreshPromoDropdownAndCart();
     updateOwnerDashboardSummaryCards();
+ }
   </script>
 </body>
 </html>
