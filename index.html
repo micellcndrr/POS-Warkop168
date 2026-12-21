@@ -1577,7 +1577,7 @@
     let localStoredProducts = JSON.parse(localStorage.getItem('warkop_products'));
     let products = (localStoredProducts && localStoredProducts.length > 0) ? localStoredProducts : [...DEFAULT_PRODUCTS];
 
-    let cart =[];
+    let cart = JSON.parse(localStorage.getItem('warkop_active_cart')) || [];
     let hasSyncedInitialCart = false;
 
     // Data Promo & Voucher Diskon (Tersinkron ke Cloud warkop_data/promos)
