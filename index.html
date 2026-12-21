@@ -658,6 +658,21 @@
   </div>
 
     <!-- Modal Dashboard Manager (PIN: 0809 — HANYA PIN VOID, STOCK OPNAME, RESTOK, TAMBAH MENU & EDIT STOK/HARGA) -->
+           <!-- Ringkasan Omset, Pengeluaran & Laba Bersih (Read-Only untuk Manager) -->
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:10px;">
+        <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:10px; text-align:center;">
+          <div style="font-size:10px; font-weight:700; color:#15803d;">OMSET PENJUALAN BULAN INI</div>
+          <div id="mgrSummaryOmset" style="font-size:15px; font-weight:800; color:#15803d; margin-top:2px;">Rp 0</div>
+        </div>
+        <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:10px; text-align:center;">
+          <div style="font-size:10px; font-weight:700; color:#b91c1c;">PENGELUARAN BULAN INI</div>
+          <div id="mgrSummaryExpense" style="font-size:15px; font-weight:800; color:#b91c1c; margin-top:2px;">Rp 0</div>
+        </div>
+        <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:10px; text-align:center;">
+          <div style="font-size:10px; font-weight:700; color:#1d4ed8;">LABA BERSIH BULAN INI</div>
+          <div id="mgrSummaryProfit" style="font-size:15px; font-weight:800; color:#1d4ed8; margin-top:2px;">Rp 0</div>
+        </div>
+      </div>
   <div id="managerModal" class="modal-overlay">
     <div class="modal-content" style="max-width: 860px; height: 90vh;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 2px solid #f1f5f9; padding-bottom:10px; margin-bottom:10px;">
@@ -1625,6 +1640,7 @@
     let savedGeminiApiKey = localStorage.getItem('warkop_gemini_api_key') || '';
 
     const adminPin = '1122';
+
     let isOwnerLoggedIn = false;
     let currentHistoryViewMode = 'kasir';
     let opnameDrafts = {};
@@ -2072,16 +2088,43 @@
  }
 
  function loginManager() {
+ const managerPin = '0809';
    const inputPin = prompt('Masukkan PIN Manager:');
-   if (inputPin === managerPin || inputPin === adminPin) {
+   if (inputPin === managerPin) {
      isManagerLoggedIn = true;
-     updateVoidPinUI();
+             updateVoidPinUI();
+        updateManagerSummaryCards();
+
      renderManagerStockTable();
      populateManagerRestockSelect();
      document.getElementById('managerModal').style.display = 'flex';
    } else if (inputPin !== null) {
      alert('PIN Manager Salah! Akses Ditolak.');
    }
+    function updateManagerSummaryCards() {
+      const omsetEl = document.getElementById('mgrSummaryOmset');
+      const expEl = document.getElementById('mgrSummaryExpense');
+      const profitEl = document.getElementById('mgrSummaryProfit');
+      if (!omsetEl || !expEl || !profitEl) return;
+
+      const ownerOmset = document.getElementById('adminMonthlyRevenue') || document.getElementById('ownerTotalOmset');
+      const ownerExp = document.getElementById('adminMonthlyExpense') || document.getElementById('ownerTotalExpense');
+      const ownerProfit = document.getElementById('adminMonthlyProfit') || document.getElementById('ownerTotalProfit');
+
+      if (typeof monthlyTransactions !== 'undefined' && typeof expenses !== 'undefined') {
+        const totalOmset = monthlyTransactions.reduce((sum, t) => sum + (Number(t.Total) || Number(t.total) || 0), 0);
+        const totalExp = expenses.reduce((sum, e) => sum + (Number(e.Nominal) || Number(e.nominal) || Number(e.amount) || 0), 0);
+        const labaBersih = totalOmset - totalExp;
+        omsetEl.innerText = 'Rp ' + totalOmset.toLocaleString('id-ID');
+        expEl.innerText = 'Rp ' + totalExp.toLocaleString('id-ID');
+        profitEl.innerText = 'Rp ' + labaBersih.toLocaleString('id-ID');
+      } else if (ownerOmset && ownerExp && ownerProfit) {
+        omsetEl.innerText = ownerOmset.innerText;
+        expEl.innerText = ownerExp.innerText;
+        profitEl.innerText = ownerProfit.innerText;
+      }
+    }
+
  }
 
  function logoutManager() {
@@ -3613,7 +3656,8 @@
     }
 
     function saveAllStockOpname() {
-      if (!canManageStockAndMenu()) return;.
+      if (!canManageStockAndMenu()) return;
+    
       const entries = Object.entries(opnameDrafts);
       if (entries.length === 0) {
         alert('Belum ada angka Stok Fisik yang diisi!');
