@@ -1624,7 +1624,7 @@
     let savedOwnerWa = localStorage.getItem('warkop_owner_wa') || '6281510222645';
     let savedGeminiApiKey = localStorage.getItem('warkop_gemini_api_key') || '';
 
-    const adminPin = '4M112208';
+    const adminPin = '1122';
     let isOwnerLoggedIn = false;
     let currentHistoryViewMode = 'kasir';
     let opnameDrafts = {};
@@ -1683,10 +1683,12 @@
     let lastOrderTime = parseInt(localStorage.getItem('warkop_last_order_time')) || Date.now();
     let idlePopupShownForCurrentCycle = false;
 
-    function updateVoidPinUI() {
-      const el = document.getElementById('ownerVoidPinDisplay');
-      if (el) el.innerText = currentVoidPin;
-    }
+     function updateVoidPinUI() {
+   const ownerEl = document.getElementById('ownerVoidPinDisplay');
+   const mgrEl = document.getElementById('managerVoidPinDisplay');
+   if (ownerEl) ownerEl.innerText = currentVoidPin;
+   if (mgrEl) mgrEl.innerText = currentVoidPin;
+ }
 
     function regenerateVoidPin(showNotif = false) {
       currentVoidPin = generateRandom4DigitPin();
@@ -2058,6 +2060,163 @@
       document.getElementById('topMenuModal').style.display = 'none';
       document.getElementById('shiftReportModal').style.display = 'none';
     }
+    
+     /* =================================================================
+    DASHBOARD MANAGER (PIN: 0809 — TANPA HAPUS & TANPA KEUANGAN)
+    ================================================================= */
+ const managerPin = '0809';
+ let isManagerLoggedIn = false;
+
+ function canManageStockAndMenu() {
+   return isOwnerLoggedIn || isManagerLoggedIn;
+ }
+
+ function loginManager() {
+   const inputPin = prompt('Masukkan PIN Manager:');
+   if (inputPin === managerPin || inputPin === adminPin) {
+     isManagerLoggedIn = true;
+     updateVoidPinUI();
+     renderManagerStockTable();
+     populateManagerRestockSelect();
+     document.getElementById('managerModal').style.display = 'flex';
+   } else if (inputPin !== null) {
+     alert('PIN Manager Salah! Akses Ditolak.');
+   }
+ }
+
+ function logoutManager() {
+   isManagerLoggedIn = false;
+   document.getElementById('managerModal').style.display = 'none';
+   document.getElementById('stockOpnameModal').style.display = 'none';
+ }
+
+ function populateManagerRestockSelect() {
+   const select = document.getElementById('mgrRestockProductSelect');
+   if (!select) return;
+   select.innerHTML = '';
+   products.forEach(p => {
+     select.innerHTML += `<option value="${p.id}">${p.name} (Stok: ${p.stock})</option>`;
+   });
+ }
+
+ function renderManagerStockTable() {
+   const tbody = document.getElementById('managerStockTableBody');
+   if (!tbody) return;
+   tbody.innerHTML = '';
+   if (products.length === 0) {
+     tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Belum ada menu</td></tr>';
+     return;
+   }
+
+   products.forEach(p => {
+     tbody.innerHTML += `
+       <tr>
+         <td><strong>${p.name}</strong><br><small style="color:#64748b; text-transform:capitalize;">${p.category}</small></td>
+         <td>
+           <div class="inline-edit-group">
+             <input type="number" id="mgrPriceInput_${p.id}" inputmode="numeric" style="width:80px; padding:5px; border:1px solid #cbd5e1; border-radius:4px;" value="${p.price}">
+             <button type="button" class="btn-mini-save" onclick="updatePriceFromManager(${p.id})">✓</button>
+           </div>
+         </td>
+         <td>
+           <div class="inline-edit-group">
+             <input type="number" id="mgrStockInput_${p.id}" inputmode="numeric" style="width:65px; padding:5px; text-align:center; border:1px solid #cbd5e1; border-radius:4px;" value="${p.stock}">
+             <button type="button" class="btn-mini-save" onclick="updateStockFromManager(${p.id})">✓</button>
+           </div>
+         </td>
+       </tr>
+     `;
+   });
+ }
+
+ function updatePriceFromManager(id) {
+   const inputEl = document.getElementById(`mgrPriceInput_${id}`);
+   if (!inputEl) return;
+   const val = parseFloat(inputEl.value);
+   if (isNaN(val) || val < 0) return alert('Nominal harga tidak valid!');
+   const product = products.find(p => p.id === id);
+   if (product) {
+     product.price = val;
+     saveProducts();
+     alert(`Harga "${product.name}" berhasil diubah menjadi Rp ${val.toLocaleString('id-ID')}!`);
+   }
+ }
+
+ function updateStockFromManager(id) {
+   const inputEl = document.getElementById(`mgrStockInput_${id}`);
+   if (!inputEl) return;
+   const val = parseInt(inputEl.value, 10);
+   if (isNaN(val) || val < 0) return alert('Angka stok tidak valid!');
+   const product = products.find(p => p.id === id);
+   if (product) {
+     product.stock = val;
+     saveProducts();
+     populateManagerRestockSelect();
+     alert(`Stok "${product.name}" berhasil diperbarui menjadi ${val}!`);
+   }
+ }
+
+ function submitRestockManager(e) {
+   e.preventDefault();
+   const prodId = parseInt(document.getElementById('mgrRestockProductSelect').value, 10);
+   const qtyAdd = parseInt(document.getElementById('mgrRestockQtyInput').value, 10);
+   const note = document.getElementById('mgrRestockNoteInput').value.trim();
+
+   if (isNaN(qtyAdd) || qtyAdd <= 0 || !note) {
+     return alert('Mohon isi jumlah penambahan stok dan keterangan!');
+   }
+
+   const product = products.find(p => p.id === prodId);
+   if (product) {
+     product.stock += qtyAdd;
+     saveProducts();
+
+     const dateStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+     restockLogs.unshift({
+       Waktu: dateStr,
+       Menu: product.name,
+       QtyTambahan: qtyAdd,
+       Keterangan: `[Manager] ${note}`
+     });
+
+     saveRestockLogsToCloud();
+     alert(`Stok ${product.name} berhasil ditambah +${qtyAdd}! Total stok sekarang: ${product.stock}`);
+     renderManagerStockTable();
+     populateManagerRestockSelect();
+     document.getElementById('mgrRestockQtyInput').value = '';
+     document.getElementById('mgrRestockNoteInput').value = '';
+   }
+ }
+
+ function addNewProductManager(e) {
+   e.preventDefault();
+   const name = document.getElementById('mgrNewName').value.trim();
+   const price = parseFloat(document.getElementById('mgrNewPrice').value);
+   const category = document.getElementById('mgrNewCategory').value;
+   const stock = parseInt(document.getElementById('mgrNewStock').value, 10);
+
+   const newId = products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1;
+   products.push({ id: newId, name, price, category, stock });
+
+   saveProducts();
+   renderManagerStockTable();
+   populateManagerRestockSelect();
+
+   document.getElementById('mgrNewName').value = '';
+   document.getElementById('mgrNewPrice').value = '';
+   document.getElementById('mgrNewStock').value = '';
+   alert(`Menu "${name}" berhasil ditambahkan ke Cloud!`);
+ }
+
+ function openStockOpnameFromManager() {
+   if (!canManageStockAndMenu()) return;
+   opnameDrafts = {};
+   document.getElementById('opnameCategoryFilter').value = 'semua';
+   document.getElementById('opnameSearchInput').value = '';
+   document.getElementById('opnameBulkQtyInput').value = '';
+   renderStockOpnameTable();
+   document.getElementById('stockOpnameModal').style.display = 'flex';
+ }
 
     /* =================================================================
        SISTEM PROMO & VOUCHER DISKON (KASIR + OWNER + SINKRON ORDER.HTML)
@@ -3454,7 +3613,7 @@
     }
 
     function saveAllStockOpname() {
-      if (!ensureOwnerAccess()) return;
+      if (!canManageStockAndMenu()) return;.
       const entries = Object.entries(opnameDrafts);
       if (entries.length === 0) {
         alert('Belum ada angka Stok Fisik yang diisi!');
@@ -3491,6 +3650,8 @@
       saveRestockLogsToCloud();
       renderAdminStockTable();
       populateRestockSelect();
+      renderManagerStockTable();
+      populateManagerRestockSelect();
       opnameDrafts = {};
       closeStockOpnameModal();
       alert(`✅ Stock Opname berhasil! ${updatedCount} menu telah diperbarui di Cloud dan dicatat di Audit Log.`);
