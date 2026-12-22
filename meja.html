@@ -1,303 +1,42 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Pesan Menu — Warkop Pancong 168</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitor 15 Meja — Warkop Pancong 168</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-
   <style>
-    :root {
-      --bg: #0f1115;
-      --surface: #181b22;
-      --surface-2: #222631;
-      --border: rgba(255, 255, 255, 0.08);
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #f59e0b;
-      --accent-soft: rgba(245, 158, 11, 0.14);
-      --success: #10b981;
-      --radius: 16px;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      padding-bottom: 110px;
-      line-height: 1.45;
-    }
-
-    .header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(15, 17, 21, 0.92);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 16px;
-    }
-
-    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .brand h1 { font-size: 1.15rem; font-weight: 800; color: #fff; }
-    .brand p { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
-
-    .table-badge {
-      background: var(--accent-soft);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      color: var(--accent);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-align: right;
-      white-space: nowrap;
-    }
-    .table-badge span { display: block; font-size: 0.62rem; font-weight: 500; color: #fcd34d; opacity: 0.85; }
-
-    .search-box { margin-top: 12px; position: relative; }
-    .search-box input {
-      width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 10px 14px 10px 38px;
-      border-radius: 12px;
-      font-family: inherit;
-      font-size: 0.88rem;
-      outline: none;
-    }
-    .search-box input:focus { border-color: var(--accent); }
-    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 0.9rem; }
-
-    .categories { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 6px; scrollbar-width: none; }
-    .categories::-webkit-scrollbar { display: none; }
-    .cat-btn {
-      background: var(--surface);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-family: inherit;
-      font-size: 0.8rem;
-      font-weight: 600;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    .cat-btn.active { background: var(--accent); color: #111827; border-color: var(--accent); }
-
-    .container { padding: 12px 16px; max-width: 680px; margin: 0 auto; }
-    .section-title { font-size: 0.9rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 10px 0 12px; }
-
-    .promo-banner {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(217, 119, 6, 0.08));
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      border-radius: var(--radius);
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .promo-banner h3 { font-size: 0.88rem; color: #fcd34d; }
-    .promo-banner p { font-size: 0.74rem; color: var(--text); opacity: 0.85; }
-
-    .menu-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    .menu-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-    .menu-info { flex: 1; min-width: 0; }
-    .menu-badge { display: inline-block; font-size: 0.64rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; margin-bottom: 4px; background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
-    .menu-name { font-size: 0.96rem; font-weight: 700; color: #fff; margin-bottom: 2px; }
-    .menu-desc { font-size: 0.76rem; color: var(--muted); margin-bottom: 6px; }
-    .menu-price { font-size: 0.92rem; font-weight: 800; color: var(--accent); }
-    .menu-price s { font-size: 0.75rem; color: var(--muted); font-weight: 500; margin-right: 6px; }
-
-    .add-btn { background: var(--accent); color: #111827; border: none; padding: 8px 16px; border-radius: 10px; font-family: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
-    .qty-control { display: flex; align-items: center; gap: 8px; background: var(--surface-2); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
-    .qty-btn { width: 28px; height: 28px; border-radius: 8px; border: none; background: var(--bg); color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
-    .qty-btn.plus { background: var(--accent); color: #111827; }
-    .qty-val { font-size: 0.88rem; font-weight: 700; min-width: 18px; text-align: center; }
-
-    .cart-bar {
-      position: fixed;
-      bottom: 16px;
-      left: 16px;
-      right: 16px;
-      max-width: 648px;
-      margin: 0 auto;
-      background: var(--accent);
-      color: #111827;
-      border-radius: 16px;
-      padding: 12px 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
-      cursor: pointer;
-      z-index: 50;
-      transform: translateY(130%);
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .cart-bar.show { transform: translateY(0); }
-    .cart-bar-left strong { display: block; font-size: 0.92rem; font-weight: 800; }
-    .cart-bar-left span { font-size: 0.74rem; font-weight: 600; opacity: 0.85; }
-    .cart-bar-right { font-size: 0.95rem; font-weight: 800; display: flex; align-items: center; gap: 6px; }
-
-    .modal-overlay {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px);
-      z-index: 100; display: none; align-items: flex-end; justify-content: center;
-    }
-    .modal-overlay.open { display: flex; }
-    .modal-sheet {
-      background: var(--surface); width: 100%; max-width: 640px; max-height: 88vh;
-      border-radius: 24px 24px 0 0; border-top: 1px solid var(--border);
-      display: flex; flex-direction: column; overflow: hidden;
-    }
-    .modal-header { padding: 16px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-    .modal-header h2 { font-size: 1.05rem; font-weight: 800; }
-    .close-btn { background: var(--surface-2); border: none; color: var(--text); width: 32px; height: 32px; border-radius: 50%; font-size: 1.1rem; cursor: pointer; }
-    .modal-body { padding: 16px 18px; overflow-y: auto; flex: 1; }
-    .cart-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
-    .cart-item-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .cart-item-name { font-weight: 700; font-size: 0.92rem; }
-    .cart-item-price { font-size: 0.84rem; color: var(--accent); font-weight: 700; }
-    .note-input { width: 100%; margin-top: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; color: var(--text); font-family: inherit; font-size: 0.78rem; outline: none; }
-    .form-group { margin-top: 14px; }
-    .form-group label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
-    .form-input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 10px; font-family: inherit; font-size: 0.88rem; outline: none; }
-    .pay-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .pay-opt { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; font-size: 0.82rem; font-weight: 700; color: var(--muted); cursor: pointer; }
-    .pay-opt.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-    .qris-box { margin-top: 12px; background: #fff; border-radius: 12px; padding: 12px; text-align: center; display: none; }
-    .qris-box.show { display: block; }
-    .qris-box img { max-width: 200px; width: 100%; border-radius: 8px; }
-    .qris-box p { color: #111827; font-size: 0.75rem; font-weight: 700; margin-top: 6px; }
-    .modal-footer { padding: 14px 18px 20px; border-top: 1px solid var(--border); background: var(--surface); }
-    .total-row { display: flex; justify-content: space-between; font-size: 0.96rem; font-weight: 800; margin-bottom: 12px; }
-    .submit-btn { width: 100%; background: var(--accent); color: #111827; border: none; padding: 13px; border-radius: 12px; font-family: inherit; font-size: 0.95rem; font-weight: 800; cursor: pointer; }
-    .submit-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-
-    .status-card { background: var(--surface); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; display: none; }
-    .status-card.show { display: block; }
-    .status-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .status-pill { font-size: 0.72rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
-    .status-pill.done { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
-    .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 0.88rem; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #090d16; color: #f8fafc; padding: 18px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+    .title { font-size: 20px; font-weight: 800; color: #f59e0b; }
+    .grid-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .table-card { background: #111827; border: 1.5px solid #1f2937; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; }
+    .table-card.has-order { border-color: #ef4444; background: #1f1216; box-shadow: 0 0 18px rgba(239, 68, 68, 0.25); }
+    .table-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #374151; padding-bottom: 6px; }
+    .table-num { font-size: 16px; font-weight: 800; }
+    .status-pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #1f2937; color: #9ca3af; }
+    .status-pill.active { background: #ef4444; color: #fff; }
+    .order-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+    .item-line { font-size: 12px; margin-bottom: 3px; color: #e2e8f0; }
+    .promo-highlight { color: #fb923c; font-weight: 700; }
+    .btn-row { display: flex; gap: 6px; margin-top: 8px; }
+    .btn-acc { flex: 1; background: #16a34a; color: #fff; border: none; padding: 8px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; }
+    .btn-del { background: #475569; color: #fff; border: none; padding: 8px 10px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; }
   </style>
 </head>
 <body>
 
-  <header class="header">
-    <div class="header-top">
-      <div class="brand">
-        <h1>Warkop Pancong 168</h1>
-        <p>Sawangan, Depok • Buka 24 Jam</p>
-      </div>
-      <div class="table-badge" id="tableBadge">
-        Meja --
-        <span id="tableArea">Memuat lokasi...</span>
-      </div>
+  <div class="header">
+    <div>
+      <div class="title">🗺️ Monitor 15 Meja — Warkop Pancong 168</div>
+      <div style="font-size:12px; color:#94a3b8;">Pesanan QR masuk otomatis dari Meja 1 s/d Meja 15 (Indoor & Outdoor)</div>
     </div>
-    <div class="search-box">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="searchInput" placeholder="Cari pancong, indomie, kopi..." />
-    </div>
-  </header>
-
-  <div class="categories" id="categoryTabs">
-    <button class="cat-btn active" data-cat="all">Semua</button>
-    <button class="cat-btn" data-cat="promo">Promo Aktif</button>
+    <a href="./index.html" style="background:#2563eb; color:#fff; text-decoration:none; padding:9px 14px; border-radius:8px; font-weight:700; font-size:12px;">← Kembali ke Kasir POS</a>
   </div>
 
-  <main class="container">
-    <div class="status-card" id="statusCard">
-      <div class="status-header">
-        <div>
-          <strong style="font-size:0.9rem;">Pesanan Aktif</strong>
-          <div id="statusOrderId" style="font-size:0.74rem; color:var(--muted);"></div>
-        </div>
-        <span class="status-pill" id="statusPill">Menunggu Konfirmasi</span>
-      </div>
-      <p id="statusDesc" style="font-size:0.78rem; color:var(--muted);">Pesanan sudah masuk ke monitor meja. Mohon tunggu sebentar ya!</p>
-    </div>
-
-    <div class="promo-banner" id="promoBanner" style="display:none;">
-      <div>
-        <h3 id="promoBannerTitle">Promo Sedang Berlangsung!</h3>
-        <p id="promoBannerDesc">Harga spesial berlaku otomatis di menu.</p>
-      </div>
-      <span style="font-size:1.3rem;">🔥</span>
-    </div>
-
-    <div class="section-title">Daftar Menu</div>
-    <div class="menu-grid" id="menuGrid">
-      <div class="empty-state">Memuat daftar menu terbaru...</div>
-    </div>
-  </main>
-
-  <div class="cart-bar" id="cartBar" onclick="openCartModal()">
-    <div class="cart-bar-left">
-      <strong id="cartCountText">0 Item</strong>
-      <span>Tap untuk checkout</span>
-    </div>
-    <div class="cart-bar-right">
-      <span id="cartTotalText">Rp 0</span>
-      <span>→</span>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="cartModal">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <h2>Keranjang Pesanan</h2>
-        <button class="close-btn" onclick="closeCartModal()">×</button>
-      </div>
-      <div class="modal-body">
-        <div id="cartItemsList"></div>
-
-        <div class="form-group">
-          <label for="customerName">Nama Pemesan</label>
-          <input type="text" id="customerName" class="form-input" placeholder="Contoh: Budi" />
-        </div>
-
-        <div class="form-group">
-          <label>Metode Pembayaran</label>
-          <div class="pay-options">
-            <div class="pay-opt active" id="payCash" onclick="selectPayment('Tunai')">Tunai</div>
-            <div class="pay-opt" id="payQris" onclick="selectPayment('QRIS')">QRIS</div>
-          </div>
-          <div class="qris-box" id="qrisBox">
-            <img id="qrisImage" src="" alt="QRIS Warkop Pancong 168" />
-            <p>Scan QRIS di atas, lalu konfirmasi pesanan.</p>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <div class="total-row">
-          <span>Total Bayar</span>
-          <span id="modalTotalText" style="color:var(--accent);">Rp 0</span>
-        </div>
-        <button class="submit-btn" id="submitOrderBtn" onclick="submitOrder()">Kirim Pesanan</button>
-      </div>
-    </div>
-  </div>
+  <div class="grid-tables" id="tablesGrid"></div>
 
   <script>
     const firebaseConfig = {
@@ -309,297 +48,138 @@
       messagingSenderId: "588936987499",
       appId: "1:588936987499:web:4520dadcb7d940d654422e"
     };
+
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    // Nomor meja dicocokkan tanpa nol di depan agar cocok dengan String(o.table) === String(i) di meja.html
-    const urlParams = new URLSearchParams(window.location.search);
-    const rawMeja = urlParams.get('meja') || urlParams.get('table') || '1';
-    const tableInt = Math.max(1, Math.min(15, parseInt(rawMeja, 10) || 1));
-    const tableNum = String(tableInt);
-    const tableArea = tableInt <= 8 ? 'Indoor' : 'Outdoor';
-    document.getElementById('tableBadge').innerHTML = `Meja ${tableNum}<span>${tableArea}</span>`;
+    let qrOrders = {};
+    let products = [];
 
-    let allProducts = [];
-    let activePromos = {};
-    let cart = {};
-    let selectedCategory = 'all';
-    let selectedPayment = 'Tunai';
-    let qrisUrl = '';
-
-    const formatRupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
-
-    db.ref('warkop_data/qrisUrl').on('value', (snap) => {
-      qrisUrl = snap.val() || '';
-      if (qrisUrl) document.getElementById('qrisImage').src = qrisUrl;
-    });
-
-    function isPromoTimeActive(promo) {
-      if (!promo || promo.active === false) return false;
-      if (!promo.startTime || !promo.endTime) return true;
-      const now = new Date();
-      const cur = now.getHours() * 60 + now.getMinutes();
-      const [sh, sm] = promo.startTime.split(':').map(Number);
-      const [eh, em] = promo.endTime.split(':').map(Number);
-      const start = sh * 60 + sm;
-      const end = eh * 60 + em;
-      return start <= end ? (cur >= start && cur <= end) : (cur >= start || cur <= end);
-    }
-
-    db.ref('warkop_data/promos').on('value', (snap) => {
-      activePromos = snap.val() || {};
-      const activeList = Object.values(activePromos).filter(isPromoTimeActive);
-      const banner = document.getElementById('promoBanner');
-      if (activeList.length > 0) {
-        banner.style.display = 'flex';
-        document.getElementById('promoBannerTitle').textContent = activeList[0].name || 'Promo Jam Spesial!';
-        document.getElementById('promoBannerDesc').textContent = activeList[0].endTime
-          ? `Berlaku hingga ${activeList[0].endTime}.`
-          : 'Harga spesial berlaku otomatis di menu.';
-      } else {
-        banner.style.display = 'none';
-      }
-      renderMenu();
-    });
-
-    db.ref('warkop_data/products').on('value', (snap) => {
+    db.ref('warkop_data/products').on('value', snap => {
       const raw = snap.val();
-      const entries = Array.isArray(raw)
-        ? raw.map((item, idx) => [item && item.id != null ? item.id : idx, item]).filter(([, item]) => !!item)
-        : (raw ? Object.entries(raw).filter(([, item]) => !!item) : []);
-
-      allProducts = entries.map(([key, item]) => ({
-        id: item.id != null ? item.id : key,
-        name: item.name || item.nama || 'Menu',
-        price: Number(item.price || item.harga || 0),
-        category: item.category || item.kategori || 'Lainnya',
-        desc: item.desc || item.deskripsi || '',
-        available: item.available !== false
-      })).filter(p => p.available);
-
-      buildCategoryTabs();
-      renderMenu();
+      products = Array.isArray(raw) ? raw.filter(Boolean) : (raw ? Object.values(raw).filter(Boolean) : []);
     });
 
-    function buildCategoryTabs() {
-      const tabsEl = document.getElementById('categoryTabs');
-      const cats = [...new Set(allProducts.map(p => p.category))];
-      let html = `<button class="cat-btn ${selectedCategory === 'all' ? 'active' : ''}" data-cat="all">Semua</button>`;
-      html += `<button class="cat-btn ${selectedCategory === 'promo' ? 'active' : ''}" data-cat="promo">Promo Aktif</button>`;
-      cats.forEach(c => {
-        html += `<button class="cat-btn ${selectedCategory === c ? 'active' : ''}" data-cat="${c}">${c}</button>`;
-      });
-      tabsEl.innerHTML = html;
-      tabsEl.querySelectorAll('.cat-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          selectedCategory = btn.dataset.cat;
-          buildCategoryTabs();
-          renderMenu();
-        });
-      });
-    }
+    db.ref('warkop_data/qr_orders').on('value', snap => {
+      qrOrders = snap.val() || {};
+      renderTables();
+    });
 
-    function getPromoForProduct(productId) {
-      for (const [key, p] of Object.entries(activePromos)) {
-        if (!isPromoTimeActive(p)) continue;
-        if (String(p.productId) === String(productId) || String(p.id) === String(productId)) {
-          return { ...p, promoKey: p.id || key };
-        }
-      }
-      return null;
-    }
+    function renderTables() {
+      const grid = document.getElementById('tablesGrid');
+      const pendingList = Object.entries(qrOrders)
+        .filter(([k, o]) => o && o.status === 'pending')
+        .map(([k, o]) => ({ ...o, firebaseKey: k }));
 
-    function renderMenu() {
-      const grid = document.getElementById('menuGrid');
-      const q = document.getElementById('searchInput').value.toLowerCase().trim();
-      const filtered = allProducts.filter(p => {
-        const promo = getPromoForProduct(p.id);
-        const matchCat = selectedCategory === 'all' || (selectedCategory === 'promo' && !!promo) || p.category === selectedCategory;
-        const matchSearch = !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
-        return matchCat && matchSearch;
-      });
-      if (filtered.length === 0) {
-        grid.innerHTML = `<div class="empty-state">Menu tidak ditemukan.</div>`;
-        return;
-      }
-      grid.innerHTML = filtered.map(p => {
-        const promo = getPromoForProduct(p.id);
-        const finalPrice = promo && promo.promoPrice ? Number(promo.promoPrice) : p.price;
-        const qty = cart[String(p.id)] ? cart[String(p.id)].qty : 0;
-        return `
-          <div class="menu-card">
-            <div class="menu-info">
-              ${promo ? `<span class="menu-badge">🔥 PROMO</span>` : ''}
-              <div class="menu-name">${p.name}</div>
-              ${p.desc ? `<div class="menu-desc">${p.desc}</div>` : ''}
-              <div class="menu-price">
-                ${promo && finalPrice < p.price ? `<s>${formatRupiah(p.price)}</s>` : ''}
-                ${formatRupiah(finalPrice)}
+      let html = '';
+      for (let i = 1; i <= 15; i++) {
+        const tableOrders = pendingList.filter(o => String(o.table) === String(i));
+        const hasOrder = tableOrders.length > 0;
+        const areaLabel = i <= 8 ? 'Indoor' : 'Outdoor';
+
+        let ordersHtml = '<div style="color:#64748b; font-size:12px; padding:18px 0; text-align:center;">Meja Kosong</div>';
+        if (hasOrder) {
+          ordersHtml = tableOrders.map(ord => {
+            const timeStr = ord.createdAt ? new Date(ord.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+            const itemsHtml = (ord.items || []).map(it =>
+              `<div class="item-line ${it.isPromo ? 'promo-highlight' : ''}">• ${it.name} <strong>(${it.qty}x)</strong></div>`
+            ).join('');
+            const noteHtml = ord.note ? `<div style="font-size:11px; color:#fbbf24; margin-top:4px;">📝 ${ord.note}</div>` : '';
+
+            return `
+              <div class="order-box">
+                <div style="display:flex; justify-content:space-between; font-size:11px; color:#94a3b8; margin-bottom:4px;">
+                  <span>👤 ${ord.customerName || 'Pelanggan'}</span>
+                  <span>⏰ ${timeStr}</span>
+                </div>
+                ${itemsHtml}
+                ${noteHtml}
+                <div style="margin-top:6px; font-weight:800; color:#4ade80; font-size:13px;">
+                  Total: Rp ${(Number(ord.total) || 0).toLocaleString('id-ID')}
+                </div>
+                <div class="btn-row">
+                  <button class="btn-acc" onclick="completeTableOrder('${ord.firebaseKey}')">✅ Lunas & Catat Omset</button>
+                  <button class="btn-del" onclick="cancelTableOrder('${ord.firebaseKey}')">✕</button>
+                </div>
               </div>
+            `;
+          }).join('');
+        }
+
+        html += `
+          <div class="table-card ${hasOrder ? 'has-order' : ''}">
+            <div class="table-head">
+              <div>
+                <div class="table-num">Meja ${i} <span style="font-size:11px; font-weight:400; color:#94a3b8;">(${areaLabel})</span></div>
+              </div>
+              <span class="status-pill ${hasOrder ? 'active' : ''}">${hasOrder ? `${tableOrders.length} Pesanan` : 'Ready'}</span>
             </div>
-            <div>
-              ${qty === 0
-                ? `<button class="add-btn" onclick="updateQty('${String(p.id)}', 1, ${finalPrice})">+ Tambah</button>`
-                : `<div class="qty-control">
-                     <button class="qty-btn" onclick="updateQty('${String(p.id)}', -1, ${finalPrice})">−</button>
-                     <span class="qty-val">${qty}</span>
-                     <button class="qty-btn plus" onclick="updateQty('${String(p.id)}', 1, ${finalPrice})">+</button>
-                   </div>`
-              }
-            </div>
+            <div>${ordersHtml}</div>
           </div>
         `;
-      }).join('');
-    }
-
-    document.getElementById('searchInput').addEventListener('input', renderMenu);
-
-    function updateQty(id, delta, finalPrice) {
-      const prod = allProducts.find(p => String(p.id) === String(id));
-      if (!prod) return;
-      const key = String(id);
-      if (!cart[key]) cart[key] = { product: { ...prod, finalPrice }, qty: 0, note: '' };
-      cart[key].qty += delta;
-      if (cart[key].qty <= 0) delete cart[key];
-      updateCartUI();
-      renderMenu();
-      renderCartModalItems();
-    }
-
-    function updateNote(id, val) { if (cart[String(id)]) cart[String(id)].note = val; }
-
-    function getCartTotals() {
-      let count = 0, total = 0;
-      Object.values(cart).forEach(i => { count += i.qty; total += i.qty * i.product.finalPrice; });
-      return { count, total };
-    }
-
-    function updateCartUI() {
-      const { count, total } = getCartTotals();
-      const bar = document.getElementById('cartBar');
-      if (count > 0) {
-        bar.classList.add('show');
-        document.getElementById('cartCountText').textContent = `${count} Item`;
-        document.getElementById('cartTotalText').textContent = formatRupiah(total);
-        document.getElementById('modalTotalText').textContent = formatRupiah(total);
-      } else {
-        bar.classList.remove('show');
       }
+      grid.innerHTML = html;
     }
 
-    function openCartModal() { renderCartModalItems(); document.getElementById('cartModal').classList.add('open'); }
-    function closeCartModal() { document.getElementById('cartModal').classList.remove('open'); }
+    function completeTableOrder(firebaseKey) {
+      const ord = qrOrders[firebaseKey];
+      if (!ord) return;
 
-    function renderCartModalItems() {
-      const list = document.getElementById('cartItemsList');
-      const items = Object.values(cart);
-      if (items.length === 0) { list.innerHTML = `<div class="empty-state">Keranjang masih kosong.</div>`; return; }
-      list.innerHTML = items.map(item => `
-        <div class="cart-item">
-          <div class="cart-item-top">
-            <div>
-              <div class="cart-item-name">${item.product.name}</div>
-              <div class="cart-item-price">${formatRupiah(item.product.finalPrice)} × ${item.qty}</div>
-            </div>
-            <div class="qty-control">
-              <button class="qty-btn" onclick="updateQty('${String(item.product.id)}', -1, ${item.product.finalPrice})">−</button>
-              <span class="qty-val">${item.qty}</span>
-              <button class="qty-btn plus" onclick="updateQty('${String(item.product.id)}', 1, ${item.product.finalPrice})">+</button>
-            </div>
-          </div>
-          <input type="text" class="note-input" placeholder="Catatan (mis: pedas sedang, less sugar...)" value="${item.note || ''}" oninput="updateNote('${String(item.product.id)}', this.value)" />
-        </div>
-      `).join('');
-    }
+      const method = prompt(`Konfirmasi pembayaran Meja ${ord.table} (Total: Rp ${(ord.total || 0).toLocaleString('id-ID')})\nKetik metode bayar (Tunai / QRIS / Transfer):`, ord.paymentMethod || 'QRIS');
+      if (method === null) return;
 
-    function selectPayment(method) {
-      selectedPayment = method;
-      document.getElementById('payCash').classList.toggle('active', method === 'Tunai');
-      document.getElementById('payQris').classList.toggle('active', method === 'QRIS');
-      document.getElementById('qrisBox').classList.toggle('show', method === 'QRIS' && !!qrisUrl);
-    }
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const invoiceNo = `INV-${yyyy}${mm}${dd}-QR${ord.table}-${String(now.getTime()).slice(-3)}`;
+      const formattedDate = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const formattedTime = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
-    async function submitOrder() {
-      const items = Object.values(cart);
-      if (items.length === 0) return;
+      db.ref('warkop_data/monthlyTransactions').once('value', snap => {
+        const rawTx = snap.val();
+        const txList = Array.isArray(rawTx) ? rawTx.filter(Boolean) : (rawTx ? Object.values(rawTx).filter(Boolean) : []);
 
-      const customerName = document.getElementById('customerName').value.trim() || `Tamu Meja ${tableNum}`;
-      const { total } = getCartTotals();
-      const btn = document.getElementById('submitOrderBtn');
-      btn.disabled = true;
-      btn.textContent = 'Mengirim...';
+        (ord.items || []).forEach(item => {
+          if (item.isPromo && item.promoId) {
+            db.ref(`warkop_data/promos/${item.promoId}/stats`).transaction(curr => {
+              const base = curr || { totalSoldQty: 0, totalRevenue: 0, totalDiscountGiven: 0 };
+              return {
+                totalSoldQty: (Number(base.totalSoldQty) || 0) + item.qty,
+                totalRevenue: (Number(base.totalRevenue) || 0) + (item.price * item.qty),
+                totalDiscountGiven: (Number(base.totalDiscountGiven) || 0) + ((item.discountPerUnit || 0) * item.qty)
+              };
+            });
+          } else {
+            const prod = products.find(p => String(p.id) === String(item.id));
+            if (prod) prod.stock = Math.max(0, (Number(prod.stock) || 0) - item.qty);
+          }
 
-      const combinedNote = items
-        .filter(i => i.note && i.note.trim())
-        .map(i => `${i.product.name}: ${i.note.trim()}`)
-        .join(' | ');
+          txList.push({
+            NoFaktur: invoiceNo,
+            Tanggal: formattedDate,
+            Waktu: formattedTime,
+            Menu: `${item.name} [Meja ${ord.table}]`,
+            Kategori: item.category || 'qr-meja',
+            PromoId: item.promoId || null,
+            Harga: Number(item.price) || 0,
+            Qty: Number(item.qty) || 1,
+            Metode: method.trim() || 'QRIS',
+            Total: (Number(item.price) || 0) * (Number(item.qty) || 1)
+          });
+        });
 
-      const orderData = {
-        table: tableNum,
-        area: tableArea,
-        customerName,
-        paymentMethod: selectedPayment,
-        status: 'pending',
-        total,
-        note: combinedNote,
-        createdAt: firebase.database.ServerValue.TIMESTAMP,
-        items: items.map(i => {
-          const promo = getPromoForProduct(i.product.id);
-          const discountPerUnit = promo ? Math.max(0, i.product.price - i.product.finalPrice) : 0;
-          return {
-            id: i.product.id,
-            name: i.product.name,
-            category: i.product.category || 'qr-meja',
-            price: i.product.finalPrice,
-            qty: i.qty,
-            note: i.note || '',
-            isPromo: !!promo,
-            promoId: promo ? promo.promoKey : null,
-            discountPerUnit
-          };
-        })
-      };
-
-      try {
-        const newOrderRef = db.ref('warkop_data/qr_orders').push();
-        await newOrderRef.set(orderData);
-        localStorage.setItem('wp168_last_order', newOrderRef.key);
-        cart = {};
-        updateCartUI();
-        renderMenu();
-        closeCartModal();
-        watchOrderStatus(newOrderRef.key);
-      } catch (err) {
-        alert('Gagal mengirim pesanan. Pastikan koneksi internet lancar dan coba lagi.');
-        console.error(err);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Kirim Pesanan';
-      }
-    }
-
-    function watchOrderStatus(orderId) {
-      if (!orderId) return;
-      db.ref(`warkop_data/qr_orders/${orderId}`).on('value', (snap) => {
-        const data = snap.val();
-        const card = document.getElementById('statusCard');
-        if (!data) { card.classList.remove('show'); return; }
-        card.classList.add('show');
-        document.getElementById('statusOrderId').textContent = `Meja ${data.table} • ${data.customerName}`;
-        const pill = document.getElementById('statusPill');
-        const desc = document.getElementById('statusDesc');
-        if (data.status === 'pending') {
-          pill.textContent = 'Menunggu Konfirmasi'; pill.className = 'status-pill';
-          desc.textContent = 'Pesanan sudah masuk ke monitor meja. Mohon tunggu sebentar ya!';
-        } else if (data.status === 'completed' || data.status === 'done' || data.status === 'selesai') {
-          pill.textContent = 'Selesai'; pill.className = 'status-pill done';
-          desc.textContent = 'Pembayaran dikonfirmasi. Selamat menikmati!';
-        }
+        db.ref('warkop_data/products').set(products);
+        db.ref('warkop_data/monthlyTransactions').set(txList);
+        db.ref(`warkop_data/qr_orders/${firebaseKey}`).update({ status: 'completed', completedAt: Date.now() });
+        db.ref('warkop_data/lastOrderTime').set(Date.now());
       });
     }
 
-    const lastOrderId = localStorage.getItem('wp168_last_order');
-    if (lastOrderId) watchOrderStatus(lastOrderId);
+    function cancelTableOrder(firebaseKey) {
+      if (!confirm('Batalkan / hapus pesanan meja ini?')) return;
+      db.ref(`warkop_data/qr_orders/${firebaseKey}`).remove();
+    }
   </script>
 </body>
 </html>
