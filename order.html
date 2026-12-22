@@ -8,7 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
-  <!-- Firebase SDK (disamakan dengan index.html: 10.12.2) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
@@ -40,7 +39,7 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(15, 17, 21, 0.9);
+      background: rgba(15, 17, 21, 0.92);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
@@ -236,7 +235,7 @@
         </div>
         <span class="status-pill" id="statusPill">Menunggu Konfirmasi</span>
       </div>
-      <p id="statusDesc" style="font-size:0.78rem; color:var(--muted);">Pesanan sudah masuk. Mohon tunggu sebentar ya!</p>
+      <p id="statusDesc" style="font-size:0.78rem; color:var(--muted);">Pesanan sudah masuk ke monitor meja. Mohon tunggu sebentar ya!</p>
     </div>
 
     <div class="promo-banner" id="promoBanner" style="display:none;">
@@ -281,7 +280,7 @@
         <div class="form-group">
           <label>Metode Pembayaran</label>
           <div class="pay-options">
-            <div class="pay-opt active" id="payCash" onclick="selectPayment('CASH')">Tunai</div>
+            <div class="pay-opt active" id="payCash" onclick="selectPayment('Tunai')">Tunai</div>
             <div class="pay-opt" id="payQris" onclick="selectPayment('QRIS')">QRIS</div>
           </div>
           <div class="qris-box" id="qrisBox">
@@ -302,23 +301,29 @@
 
   <script>
     const firebaseConfig = {
-      databaseURL: "https://warkoppancong168-dea1a-default-rtdb.asia-southeast1.firebasedatabase.app"
+      apiKey: "AIzaSyBcnNJkqXx25d6j3Qgy4Iy-_MmM2HuV6Nk",
+      authDomain: "warkoppancong168-dea1a.firebaseapp.com",
+      databaseURL: "https://warkoppancong168-dea1a-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "warkoppancong168-dea1a",
+      storageBucket: "warkoppancong168-dea1a.firebasestorage.app",
+      messagingSenderId: "588936987499",
+      appId: "1:588936987499:web:4520dadcb7d940d654422e"
     };
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
     const urlParams = new URLSearchParams(window.location.search);
-    const rawMeja = urlParams.get('meja') || '01';
-    const tableNum = String(parseInt(rawMeja, 10) || 1);
-    const tableInt = parseInt(tableNum, 10);
-    const tableArea = (tableInt >= 1 && tableInt <= 8) ? 'Indoor' : (tableInt >= 9 && tableInt <= 15) ? 'Teras Outdoor' : 'Area Utama';
+    const rawMeja = urlParams.get('meja') || urlParams.get('table') || '1';
+    const tableInt = Math.max(1, Math.min(15, parseInt(rawMeja, 10) || 1));
+    const tableNum = String(tableInt);
+    const tableArea = tableInt <= 8 ? 'Indoor' : 'Outdoor';
     document.getElementById('tableBadge').innerHTML = `Meja ${tableNum}<span>${tableArea}</span>`;
 
     let allProducts = [];
     let activePromos = {};
     let cart = {};
     let selectedCategory = 'all';
-    let selectedPayment = 'CASH';
+    let selectedPayment = 'Tunai';
     let qrisUrl = '';
 
     const formatRupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
@@ -347,7 +352,9 @@
       if (activeList.length > 0) {
         banner.style.display = 'flex';
         document.getElementById('promoBannerTitle').textContent = activeList[0].name || 'Promo Jam Spesial!';
-        document.getElementById('promoBannerDesc').textContent = `Berlaku hingga ${activeList[0].endTime || 'habis'}.`;
+        document.getElementById('promoBannerDesc').textContent = activeList[0].endTime
+          ? `Berlaku hingga ${activeList[0].endTime}.`
+          : 'Harga spesial berlaku otomatis di menu.';
       } else {
         banner.style.display = 'none';
       }
@@ -355,15 +362,20 @@
     });
 
     db.ref('warkop_data/products').on('value', (snap) => {
-      const data = snap.val() || {};
-      allProducts = Object.entries(data).map(([id, item]) => ({
-        id,
+      const raw = snap.val();
+      const entries = Array.isArray(raw)
+        ? raw.map((item, idx) => [item && item.id != null ? item.id : idx, item]).filter(([, item]) => !!item)
+        : (raw ? Object.entries(raw).filter(([, item]) => !!item) : []);
+
+      allProducts = entries.map(([key, item]) => ({
+        id: item.id != null ? item.id : key,
         name: item.name || item.nama || 'Menu',
         price: Number(item.price || item.harga || 0),
         category: item.category || item.kategori || 'Lainnya',
         desc: item.desc || item.deskripsi || '',
         available: item.available !== false
       })).filter(p => p.available);
+
       buildCategoryTabs();
       renderMenu();
     });
@@ -387,7 +399,13 @@
     }
 
     function getPromoForProduct(productId) {
-      return Object.values(activePromos).find(p => isPromoTimeActive(p) && (p.productId === productId || p.id === productId));
+      for (const [key, p] of Object.entries(activePromos)) {
+        if (!isPromoTimeActive(p)) continue;
+        if (String(p.productId) === String(productId) || String(p.id) === String(productId)) {
+          return { ...p, promoKey: p.id || key };
+        }
+      }
+      return null;
     }
 
     function renderMenu() {
@@ -406,7 +424,7 @@
       grid.innerHTML = filtered.map(p => {
         const promo = getPromoForProduct(p.id);
         const finalPrice = promo && promo.promoPrice ? Number(promo.promoPrice) : p.price;
-        const qty = cart[p.id] ? cart[p.id].qty : 0;
+        const qty = cart[String(p.id)] ? cart[String(p.id)].qty : 0;
         return `
           <div class="menu-card">
             <div class="menu-info">
@@ -420,11 +438,11 @@
             </div>
             <div>
               ${qty === 0
-                ? `<button class="add-btn" onclick="updateQty('${p.id}', 1, ${finalPrice})">+ Tambah</button>`
+                ? `<button class="add-btn" onclick="updateQty('${String(p.id)}', 1, ${finalPrice})">+ Tambah</button>`
                 : `<div class="qty-control">
-                     <button class="qty-btn" onclick="updateQty('${p.id}', -1, ${finalPrice})">−</button>
+                     <button class="qty-btn" onclick="updateQty('${String(p.id)}', -1, ${finalPrice})">−</button>
                      <span class="qty-val">${qty}</span>
-                     <button class="qty-btn plus" onclick="updateQty('${p.id}', 1, ${finalPrice})">+</button>
+                     <button class="qty-btn plus" onclick="updateQty('${String(p.id)}', 1, ${finalPrice})">+</button>
                    </div>`
               }
             </div>
@@ -436,17 +454,18 @@
     document.getElementById('searchInput').addEventListener('input', renderMenu);
 
     function updateQty(id, delta, finalPrice) {
-      const prod = allProducts.find(p => p.id === id);
+      const prod = allProducts.find(p => String(p.id) === String(id));
       if (!prod) return;
-      if (!cart[id]) cart[id] = { product: { ...prod, finalPrice }, qty: 0, note: '' };
-      cart[id].qty += delta;
-      if (cart[id].qty <= 0) delete cart[id];
+      const key = String(id);
+      if (!cart[key]) cart[key] = { product: { ...prod, finalPrice }, qty: 0, note: '' };
+      cart[key].qty += delta;
+      if (cart[key].qty <= 0) delete cart[key];
       updateCartUI();
       renderMenu();
       renderCartModalItems();
     }
 
-    function updateNote(id, val) { if (cart[id]) cart[id].note = val; }
+    function updateNote(id, val) { if (cart[String(id)]) cart[String(id)].note = val; }
 
     function getCartTotals() {
       let count = 0, total = 0;
@@ -482,19 +501,19 @@
               <div class="cart-item-price">${formatRupiah(item.product.finalPrice)} × ${item.qty}</div>
             </div>
             <div class="qty-control">
-              <button class="qty-btn" onclick="updateQty('${item.product.id}', -1, ${item.product.finalPrice})">−</button>
+              <button class="qty-btn" onclick="updateQty('${String(item.product.id)}', -1, ${item.product.finalPrice})">−</button>
               <span class="qty-val">${item.qty}</span>
-              <button class="qty-btn plus" onclick="updateQty('${item.product.id}', 1, ${item.product.finalPrice})">+</button>
+              <button class="qty-btn plus" onclick="updateQty('${String(item.product.id)}', 1, ${item.product.finalPrice})">+</button>
             </div>
           </div>
-          <input type="text" class="note-input" placeholder="Catatan (mis: pedas sedang, less sugar...)" value="${item.note || ''}" oninput="updateNote('${item.product.id}', this.value)" />
+          <input type="text" class="note-input" placeholder="Catatan (mis: pedas sedang, less sugar...)" value="${item.note || ''}" oninput="updateNote('${String(item.product.id)}', this.value)" />
         </div>
       `).join('');
     }
 
     function selectPayment(method) {
       selectedPayment = method;
-      document.getElementById('payCash').classList.toggle('active', method === 'CASH');
+      document.getElementById('payCash').classList.toggle('active', method === 'Tunai');
       document.getElementById('payQris').classList.toggle('active', method === 'QRIS');
       document.getElementById('qrisBox').classList.toggle('show', method === 'QRIS' && !!qrisUrl);
     }
@@ -509,6 +528,11 @@
       btn.disabled = true;
       btn.textContent = 'Mengirim...';
 
+      const combinedNote = items
+        .filter(i => i.note && i.note.trim())
+        .map(i => `${i.product.name}: ${i.note.trim()}`)
+        .join(' | ');
+
       const orderData = {
         table: tableNum,
         area: tableArea,
@@ -516,14 +540,23 @@
         paymentMethod: selectedPayment,
         status: 'pending',
         total,
+        note: combinedNote,
         createdAt: firebase.database.ServerValue.TIMESTAMP,
-        items: items.map(i => ({
-          id: i.product.id,
-          name: i.product.name,
-          price: i.product.finalPrice,
-          qty: i.qty,
-          note: i.note || ''
-        }))
+        items: items.map(i => {
+          const promo = getPromoForProduct(i.product.id);
+          const discountPerUnit = promo ? Math.max(0, i.product.price - i.product.finalPrice) : 0;
+          return {
+            id: i.product.id,
+            name: i.product.name,
+            category: i.product.category || 'qr-meja',
+            price: i.product.finalPrice,
+            qty: i.qty,
+            note: i.note || '',
+            isPromo: !!promo,
+            promoId: promo ? promo.promoKey : null,
+            discountPerUnit
+          };
+        })
       };
 
       try {
@@ -556,13 +589,10 @@
         const desc = document.getElementById('statusDesc');
         if (data.status === 'pending') {
           pill.textContent = 'Menunggu Konfirmasi'; pill.className = 'status-pill';
-          desc.textContent = 'Pesanan sudah masuk. Mohon tunggu sebentar ya!';
-        } else if (data.status === 'processing' || data.status === 'diproses') {
-          pill.textContent = 'Sedang Dibuat'; pill.className = 'status-pill';
-          desc.textContent = 'Pesanan kamu lagi disiapin di dapur/bar.';
-        } else if (data.status === 'done' || data.status === 'selesai') {
+          desc.textContent = 'Pesanan sudah masuk ke monitor meja. Mohon tunggu sebentar ya!';
+        } else if (data.status === 'completed' || data.status === 'done' || data.status === 'selesai') {
           pill.textContent = 'Selesai'; pill.className = 'status-pill done';
-          desc.textContent = 'Pesanan sudah selesai disajikan. Selamat menikmati!';
+          desc.textContent = 'Pembayaran dikonfirmasi. Selamat menikmati!';
         }
       });
     }
