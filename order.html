@@ -309,7 +309,7 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const rawMeja = urlParams.get('meja') || '01';
-    const tableNum = String(rawMeja).padStart(2, '0');
+    const tableNum = String(parseInt(rawMeja, 10) || 1);
     const tableInt = parseInt(tableNum, 10);
     const tableArea = (tableInt >= 1 && tableInt <= 8) ? 'Indoor' : (tableInt >= 9 && tableInt <= 15) ? 'Teras Outdoor' : 'Area Utama';
     document.getElementById('tableBadge').innerHTML = `Meja ${tableNum}<span>${tableArea}</span>`;
