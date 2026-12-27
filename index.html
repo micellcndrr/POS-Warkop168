@@ -667,6 +667,27 @@
         </div>
         <button onclick="logoutManager()" style="background:#dc2626; color:#fff; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-weight:600;">🔒 Logout</button>
       </div>
+            <!-- Ringkasan Harian Cash & QRIS (Khusus Manager) -->
+      <div class="admin-section-box" style="background:#f8fafc; border-color:#cbd5e1; margin-top:0; margin-bottom:10px;">
+        <div class="admin-section-title" style="margin-bottom:8px;">
+          <span>💰 Rekap Cash & QRIS Hari Ini</span>
+          <select id="mgrSummaryDateSelect" class="input-field" style="width:auto; margin:0; padding:3px 8px; font-size:11px; font-weight:600;" onchange="renderManagerDailySummary()"></select>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px;">
+          <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:8px; text-align:center;">
+            <div style="font-size:10px; font-weight:700; color:#15803d;">TUNAI (CASH)</div>
+            <div id="mgrDailyCash" style="font-size:14px; font-weight:800; color:#16a34a; margin-top:2px;">Rp 0</div>
+          </div>
+          <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:8px; text-align:center;">
+            <div style="font-size:10px; font-weight:700; color:#1d4ed8;">QRIS</div>
+            <div id="mgrDailyQris" style="font-size:14px; font-weight:800; color:#2563eb; margin-top:2px;">Rp 0</div>
+          </div>
+          <div style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:8px; padding:8px; text-align:center;">
+            <div style="font-size:10px; font-weight:700; color:#475569;">TOTAL CASH+QRIS</div>
+            <div id="mgrDailyTotal" style="font-size:14px; font-weight:800; color:#0f172a; margin-top:2px;">Rp 0</div>
+          </div>
+        </div>
+      </div>
 
       <!-- Tombol Utama Stock Opname -->
       <div style="margin-bottom:8px;">
@@ -1915,6 +1936,9 @@
         if (document.getElementById('aiCopilotModal').style.display === 'flex') {
           updateAiKpiStrip();
         }
+                if (document.getElementById('managerModal').style.display === 'flex') {
+          renderManagerDailySummary();
+        }
       });
 
       db.ref('warkop_data/monthlyExpenses').on('value', (snapshot) => {
@@ -2146,18 +2170,65 @@ function openSilentAuditModal() {
    return isOwnerLoggedIn || isManagerLoggedIn;
  }
 
- function loginManager() {
+  function loginManager() {
    const inputPin = prompt('Masukkan PIN Manager:');
    if (inputPin === managerPin || inputPin === adminPin) {
      isManagerLoggedIn = true;
      updateVoidPinUI();
      renderManagerStockTable();
      populateManagerRestockSelect();
+     populateManagerSummaryDates();
+     renderManagerDailySummary();
      document.getElementById('managerModal').style.display = 'flex';
    } else if (inputPin !== null) {
      alert('PIN Manager Salah! Akses Ditolak.');
    }
  }
+
+ function populateManagerSummaryDates() {
+   const select = document.getElementById('mgrSummaryDateSelect');
+   if (!select) return;
+   const todayStr = getTodayDateString();
+   const uniqueDates = new Set([todayStr]);
+   monthlyTransactions.forEach(tx => {
+     if (tx.Tanggal) uniqueDates.add(tx.Tanggal);
+   });
+   select.innerHTML = '';
+   Array.from(uniqueDates).forEach(d => {
+     const label = (d === todayStr) ? `${d} (Hari Ini)` : d;
+     select.innerHTML += `<option value="${d}">${label}</option>`;
+   });
+   select.value = todayStr;
+ }
+
+ function renderManagerDailySummary() {
+   const select = document.getElementById('mgrSummaryDateSelect');
+   const targetDate = (select && select.value) ? select.value : getTodayDateString();
+
+   let cashTotal = 0;
+   let qrisTotal = 0;
+
+   monthlyTransactions.forEach(tx => {
+     if (tx.Tanggal !== targetDate) return;
+     const amt = Number(tx.Total) || 0;
+     const m = String(tx.Metode || 'Tunai').toLowerCase();
+     if (m.includes('qris')) {
+       qrisTotal += amt;
+     } else if (m.includes('tunai')) {
+       cashTotal += amt;
+     }
+   });
+
+   const fmt = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+   const cashEl = document.getElementById('mgrDailyCash');
+   const qrisEl = document.getElementById('mgrDailyQris');
+   const totalEl = document.getElementById('mgrDailyTotal');
+
+   if (cashEl) cashEl.innerText = fmt(cashTotal);
+   if (qrisEl) qrisEl.innerText = fmt(qrisTotal);
+   if (totalEl) totalEl.innerText = fmt(cashTotal + qrisTotal);
+ }
+
 
  function logoutManager() {
    isManagerLoggedIn = false;
