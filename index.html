@@ -669,25 +669,28 @@
       </div>
             <!-- Ringkasan Harian Cash & QRIS (Khusus Manager) -->
       <div class="admin-section-box" style="background:#f8fafc; border-color:#cbd5e1; margin-top:0; margin-bottom:10px;">
-        <div class="admin-section-title" style="margin-bottom:8px;">
-          <span>💰 Rekap Cash & QRIS Hari Ini</span>
-          <select id="mgrSummaryDateSelect" class="input-field" style="width:auto; margin:0; padding:3px 8px; font-size:11px; font-weight:600;" onchange="renderManagerDailySummary()"></select>
+                <div class="admin-section-title" style="margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+          <span>💰 Rekap Cash & QRIS</span>
+          <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+            <select id="mgrSummaryDateSelect" class="input-field" style="width:auto; margin:0; padding:3px 6px; font-size:11px; font-weight:600;" onchange="renderManagerDailySummary()"></select>
+            <select id="mgrSummaryShiftSelect" class="input-field" style="width:auto; margin:0; padding:3px 6px; font-size:11px; font-weight:600;" onchange="toggleMgrCustomHours()">
+              <option value="all">Semua Jam</option>
+              <option value="08:00-16:00">Shift Pagi (08–16)</option>
+              <option value="16:00-23:59">Shift Malam (16–24)</option>
+              <option value="custom">Atur Jam...</option>
+            </select>
+            <div id="mgrCustomHourBox" style="display:none; align-items:center; gap:3px;">
+              <input type="time" id="mgrStartTime" value="08:00" style="padding:2px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px;" onchange="renderManagerDailySummary()">
+              <span style="font-size:11px;">-</span>
+              <input type="time" id="mgrEndTime" value="16:00" style="padding:2px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px;" onchange="renderManagerDailySummary()">
+            </div>
+          </div>
         </div>
-        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px;">
-          <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:8px; text-align:center;">
-            <div style="font-size:10px; font-weight:700; color:#15803d;">TUNAI (CASH)</div>
-            <div id="mgrDailyCash" style="font-size:14px; font-weight:800; color:#16a34a; margin-top:2px;">Rp 0</div>
-          </div>
-          <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:8px; text-align:center;">
-            <div style="font-size:10px; font-weight:700; color:#1d4ed8;">QRIS</div>
-            <div id="mgrDailyQris" style="font-size:14px; font-weight:800; color:#2563eb; margin-top:2px;">Rp 0</div>
-          </div>
-          <div style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:8px; padding:8px; text-align:center;">
-            <div style="font-size:10px; font-weight:700; color:#475569;">TOTAL CASH+QRIS</div>
-            <div id="mgrDailyTotal" style="font-size:14px; font-weight:800; color:#0f172a; margin-top:2px;">Rp 0</div>
-          </div>
-        </div>
-      </div>
+
+        <div class="admin-section-title" style="margin-bottom:8px;"
+          <span>💰 Rekap Cash & QRIS Hari Ini</span>        <select id="mgrSummaryDateSelect" class="input-field" style="width:auto; margin:0; padding:3px 8px; font-size:11px; font-weight:600;" onchange="renderManagerDailySummary()"></select>
+        </div>      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px;">
+          <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:8px; text-align:center;">           <div style="font-size:10px; font-weight:700; color:#15803d;">TUNAI (CASH)</div>
 
       <!-- Tombol Utama Stock Opname -->
       <div style="margin-bottom:8px;">
@@ -2201,15 +2204,56 @@ function openSilentAuditModal() {
    select.value = todayStr;
  }
 
+ function toggleMgrCustomHours() {
+   const shiftVal = document.getElementById('mgrSummaryShiftSelect')?.value;
+   const box = document.getElementById('mgrCustomHourBox');
+   if (box) {
+     box.style.display = (shiftVal === 'custom') ? 'flex' : 'none';
+   }
+   renderManagerDailySummary();
+ }
+
+ function parseTimeToMinutes(timeStr) {
+   const raw = String(timeStr || '').trim().replace('.', ':');
+   const parts = raw.split(':');
+   if (parts.length < 2) return null;
+   const h = parseInt(parts[0], 10);
+   const m = parseInt(parts[1], 10);
+   if (isNaN(h) || isNaN(m)) return null;
+   return (h * 60) + m;
+ }
+
  function renderManagerDailySummary() {
    const select = document.getElementById('mgrSummaryDateSelect');
    const targetDate = (select && select.value) ? select.value : getTodayDateString();
+   const shiftVal = document.getElementById('mgrSummaryShiftSelect')?.value || 'all';
+
+   let startMin = null;
+   let endMin = null;
+   if (shiftVal === 'custom') {
+     startMin = parseTimeToMinutes(document.getElementById('mgrStartTime')?.value);
+     endMin = parseTimeToMinutes(document.getElementById('mgrEndTime')?.value);
+   } else if (shiftVal.includes('-')) {
+     const [s, e] = shiftVal.split('-');
+     startMin = parseTimeToMinutes(s);
+     endMin = parseTimeToMinutes(e);
+   }
 
    let cashTotal = 0;
    let qrisTotal = 0;
 
    monthlyTransactions.forEach(tx => {
      if (tx.Tanggal !== targetDate) return;
+
+     if (startMin !== null && endMin !== null) {
+       const txMin = parseTimeToMinutes(tx.Waktu);
+       if (txMin === null) return;
+       const inRange = (startMin <= endMin)
+         ? (txMin >= startMin && txMin <= endMin)
+         : (txMin >= startMin || txMin <= endMin);
+       if (!inRange) return;
+     }
+
      const amt = Number(tx.Total) || 0;
      const m = String(tx.Metode || 'Tunai').toLowerCase();
      if (m.includes('qris')) {
