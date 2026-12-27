@@ -1,7 +1,7 @@
 /* =================================================================
-   SHIFT-MANAGER.JS — Warkop Pancong 168
+   SHIFT-MANAGER.JS — Full-Screen Login + Hapus Shift oleh Admin
+   Warkop Pancong 168
    PIN Owner: 1122 | Manager: 0809 | Shift Pagi: 1909 | Shift Malam: 2009
-   File terpisah: tidak perlu mengedit / memotong isi index.html
    ================================================================= */
 
 (function () {
@@ -12,24 +12,14 @@
   const MANAGER_PIN = typeof managerPin !== 'undefined' ? managerPin : '0809';
   const OWNER_PIN = typeof adminPin !== 'undefined' ? adminPin : '1122';
 
-  let activeManagerRole = 'all'; // 'all' | 'pagi' | 'malam'
-  let activeShiftKey = localStorage.getItem('warkop_active_shift') || 'pagi';
+  const STORAGE_KEY = 'warkop_logged_shift'; // 'pagi' | 'malam' | 'all' | ''
+  let activeShiftKey = localStorage.getItem(STORAGE_KEY) || '';
   let shiftTransactions = [];
-
-  const SHIFT_END_CONFIG = {
-    pagi: { endHour: 16, endMin: 0, graceMinutes: 60 },
-    malam: { endHour: 0, endMin: 0, graceMinutes: 60 }
-  };
 
   function safeArray(val) {
     if (typeof toArraySafe === 'function') return toArraySafe(val);
     if (!val) return [];
     return Array.isArray(val) ? val : Object.values(val);
-  }
-
-  function getShiftCodeByHour(dateObj = new Date()) {
-    const hour = dateObj.getHours();
-    return (hour >= 8 && hour < 16) ? 'S1' : 'S2';
   }
 
   function getActiveShiftPath() {
@@ -38,187 +28,324 @@
     return 'warkop_data/monthlyTransactions';
   }
 
-  function parseTimeToMinutes(timeStr) {
-    const raw = String(timeStr || '').trim().replace('.', ':');
-    const parts = raw.split(':');
-    if (parts.length < 2) return null;
-    const h = parseInt(parts[0], 10);
-    const m = parseInt(parts[1], 10);
-    if (isNaN(h) || isNaN(m)) return null;
-    return (h * 60) + m;
+  function getShiftCode() {
+    if (activeShiftKey === 'pagi') return 'S1';
+    if (activeShiftKey === 'malam') return 'S2';
+    const hour = new Date().getHours();
+    return (hour >= 8 && hour < 16) ? 'S1' : 'S2';
   }
 
-  function isShiftReadyToClose(shiftKey) {
-    const cfg = SHIFT_END_CONFIG[shiftKey];
-    if (!cfg) return false;
-    const now = new Date();
-    const nowMins = now.getHours() * 60 + now.getMinutes();
-    if (shiftKey === 'pagi') {
-      return nowMins >= (cfg.endHour * 60 + cfg.endMin);
-    }
-    return nowMins < (8 * 60);
+  function getShiftLabel(key) {
+    if (key === 'pagi') return '☀️ Shift Pagi';
+    if (key === 'malam') return '🌙 Shift Malam';
+    return '👑 Owner / Manager';
   }
 
-  function listenActiveShiftTransactions() {
-    if (typeof isCloudReady === 'undefined' || !isCloudReady || typeof db === 'undefined' || !db) return;
-    db.ref(getActiveShiftPath()).on('value', (snapshot) => {
-      shiftTransactions = safeArray(snapshot.val());
-      const mgrModal = document.getElementById('managerModal');
-      if (mgrModal && mgrModal.style.display === 'flex') {
-        renderManagerShiftCards();
-      }
-      const histModal = document.getElementById('historyModal');
-      if (histModal && histModal.style.display === 'flex' && typeof renderHistoryTable === 'function') {
-        renderHistoryTable();
-      }
-    });
+  function fmtRp(n) {
+    return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
   }
 
-  function injectHistoryShiftFilter() {
-    const searchInput = document.getElementById('historySearchInput');
-    if (!searchInput || document.getElementById('historyShiftFilter')) return;
+  /* =========================================================
+     1. LAYAR LOGIN FULL-SCREEN (MUNCUL SAAT BELUM LOGIN)
+     ========================================================= */
+  function injectLoginOverlay() {
+    if (document.getElementById('shiftLoginOverlay')) return;
 
-    const parent = searchInput.parentElement;
-    if (parent) {
-      parent.style.display = 'flex';
-      parent.style.gap = '6px';
-      parent.style.flexWrap = 'wrap';
-    }
-    searchInput.style.flex = '1';
-    searchInput.style.minWidth = '180px';
-
-    const select = document.createElement('select');
-    select.id = 'historyShiftFilter';
-    select.className = 'input-field';
-    select.style.margin = '0';
-    select.style.width = 'auto';
-    select.style.fontWeight = '600';
-    select.innerHTML = `
-      <option value="all">Semua Shift</option>
-      <option value="S1">☀️ Shift 1 (S1)</option>
-      <option value="S2">🌙 Shift 2 (S2)</option>
+    const overlay = document.createElement('div');
+    overlay.id = 'shiftLoginOverlay';
+    overlay.style.cssText = `
+      position: fixed; inset: 0; z-index: 99999;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px; font-family: inherit;
     `;
-    select.addEventListener('change', () => {
-      if (typeof window.renderHistoryTable === 'function') window.renderHistoryTable();
+
+    overlay.innerHTML = `
+      <div style="
+        background: #ffffff; color: #0f172a; width: 100%; max-width: 360px;
+        border-radius: 16px; padding: 28px 24px; text-align: center;
+        box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+      ">
+        <div style="font-size: 40px; margin-bottom: 6px;">☕</div>
+        <h2 style="margin: 0 0 4px; font-size: 20px; font-weight: 800;">Warkop Pancong 168</h2>
+        <p style="margin: 0 0 20px; font-size: 13px; color: #64748b;">
+          Masukkan PIN Shift untuk mulai kasir
+        </p>
+        <input
+          type="password"
+          id="shiftLoginPinInput"
+          inputmode="numeric"
+          placeholder="••••"
+          maxlength="8"
+          style="
+            width: 100%; box-sizing: border-box; text-align: center;
+            font-size: 26px; letter-spacing: 8px; padding: 12px;
+            border: 2px solid #cbd5e1; border-radius: 10px;
+            margin-bottom: 12px; outline: none; font-weight: 700;
+          "
+        />
+        <div id="shiftLoginError" style="color: #dc2626; font-size: 12px; min-height: 18px; margin-bottom: 8px; font-weight: 600;"></div>
+        <button
+          type="button"
+          id="shiftLoginSubmitBtn"
+          style="
+            width: 100%; padding: 12px; border: none; border-radius: 10px;
+            background: #0f172a; color: #fff; font-size: 15px; font-weight: 700;
+            cursor: pointer;
+          "
+        >Masuk Kasir</button>
+        <div style="margin-top: 16px; font-size: 11px; color: #94a3b8; line-height: 1.5;">
+          Login terkunci sesuai shift masing-masing.<br>
+          Hubungi Owner jika lupa PIN.
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    const input = document.getElementById('shiftLoginPinInput');
+    const btn = document.getElementById('shiftLoginSubmitBtn');
+
+    btn.addEventListener('click', handleShiftLogin);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleShiftLogin();
     });
-    parent.appendChild(select);
   }
 
-  function applyManagerShiftVisibility() {
-    const cardPagi = document.getElementById('mgrCardPagi');
-    const cardMalam = document.getElementById('mgrCardMalam');
-    const grid = document.getElementById('mgrShiftCardsGrid');
-    const titleEl = document.querySelector('#managerModal h3');
+  function showLoginOverlay() {
+    injectLoginOverlay();
+    const overlay = document.getElementById('shiftLoginOverlay');
+    const input = document.getElementById('shiftLoginPinInput');
+    const err = document.getElementById('shiftLoginError');
+    if (err) err.innerText = '';
+    if (input) input.value = '';
+    overlay.style.display = 'flex';
+    setTimeout(() => { if (input) input.focus(); }, 100);
+  }
 
-    if (activeManagerRole === 'pagi') {
-      if (cardPagi) cardPagi.style.display = 'block';
-      if (cardMalam) cardMalam.style.display = 'none';
-      if (grid) grid.style.gridTemplateColumns = '1fr';
-      if (titleEl) titleEl.innerText = '☀️ Dashboard Shift Pagi — Operasional & Rekap';
-    } else if (activeManagerRole === 'malam') {
-      if (cardPagi) cardPagi.style.display = 'none';
-      if (cardMalam) cardMalam.style.display = 'block';
-      if (grid) grid.style.gridTemplateColumns = '1fr';
-      if (titleEl) titleEl.innerText = '🌙 Dashboard Shift Malam — Operasional & Rekap';
+  function hideLoginOverlay() {
+    const overlay = document.getElementById('shiftLoginOverlay');
+    if (overlay) overlay.style.display = 'none';
+  }
+
+  function handleShiftLogin() {
+    const input = document.getElementById('shiftLoginPinInput');
+    const err = document.getElementById('shiftLoginError');
+    const pin = (input ? input.value : '').trim();
+
+    if (pin === SHIFT_PAGI_PIN) {
+      activeShiftKey = 'pagi';
+    } else if (pin === SHIFT_MALAM_PIN) {
+      activeShiftKey = 'malam';
+    } else if (pin === MANAGER_PIN || pin === OWNER_PIN) {
+      activeShiftKey = 'all';
     } else {
-      if (cardPagi) cardPagi.style.display = 'block';
-      if (cardMalam) cardMalam.style.display = 'block';
-      if (grid) grid.style.gridTemplateColumns = '1fr 1fr';
-      if (titleEl) titleEl.innerText = '🧑‍💼 Dashboard Manager — Operasional Stok & Menu';
+      if (err) err.innerText = 'PIN salah! Coba lagi.';
+      if (input) { input.value = ''; input.focus(); }
+      return;
     }
-    updateCloseShiftButtonsVisibility();
+
+    localStorage.setItem(STORAGE_KEY, activeShiftKey);
+    localStorage.setItem('warkop_active_shift', activeShiftKey);
+    hideLoginOverlay();
+    renderShiftBadge();
+    applyShiftVisibilityToManager();
+    listenActiveShiftTransactions();
   }
 
-  function updateCloseShiftButtonsVisibility() {
-    const btnPagi = document.getElementById('btnCloseShiftPagi');
-    const btnMalam = document.getElementById('btnCloseShiftMalam');
-    const ownerOn = typeof isOwnerLoggedIn !== 'undefined' && isOwnerLoggedIn;
-    const isAdminOrMgr = (activeManagerRole === 'all' || ownerOn);
-    if (btnPagi) btnPagi.style.display = (isAdminOrMgr && (isShiftReadyToClose('pagi') || ownerOn)) ? 'block' : 'none';
-    if (btnMalam) btnMalam.style.display = (isAdminOrMgr && (isShiftReadyToClose('malam') || ownerOn)) ? 'block' : 'none';
+  /* =========================================================
+     2. BADGE SHIFT AKTIF + TOMBOL KELOLA SHIFT (ADMIN/OWNER)
+     ========================================================= */
+  function renderShiftBadge() {
+    let badge = document.getElementById('activeShiftFloatingBadge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'activeShiftFloatingBadge';
+      badge.style.cssText = `
+        position: fixed; bottom: 12px; left: 12px; z-index: 9999;
+        background: #0f172a; color: #f8fafc; padding: 6px 10px;
+        border-radius: 999px; font-size: 12px; font-weight: 700;
+        display: flex; align-items: center; gap: 8px;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+      `;
+      document.body.appendChild(badge);
+    }
+
+    const adminBtnHtml = (activeShiftKey === 'all')
+      ? `<button
+          type="button"
+          id="btnOpenShiftAdminPanel"
+          style="
+            background: #2563eb; color: #fff; border: none; border-radius: 999px;
+            padding: 3px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+          "
+        >Kelola Shift</button>`
+      : '';
+
+    badge.innerHTML = `
+      <span>${getShiftLabel(activeShiftKey)}</span>
+      ${adminBtnHtml}
+      <button
+        type="button"
+        id="btnLogoutShiftGate"
+        style="
+          background: #ef4444; color: #fff; border: none; border-radius: 999px;
+          padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+        "
+      >Ganti Shift</button>
+    `;
+
+    const openAdminBtn = document.getElementById('btnOpenShiftAdminPanel');
+    if (openAdminBtn) {
+      openAdminBtn.addEventListener('click', openShiftAdminModal);
+    }
+
+    document.getElementById('btnLogoutShiftGate').addEventListener('click', () => {
+      if (!confirm('Keluar dari shift ini dan kembali ke halaman Login?')) return;
+      activeShiftKey = '';
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem('warkop_active_shift');
+      closeShiftAdminModal();
+      showLoginOverlay();
+    });
   }
 
-  function renderManagerShiftCards() {
-    const select = document.getElementById('mgrSummaryDateSelect');
-    const todayStr = typeof getTodayDateString === 'function' ? getTodayDateString() : '';
-    const targetDate = (select && select.value) ? select.value : todayStr;
-    const allMonthly = typeof monthlyTransactions !== 'undefined' ? monthlyTransactions : [];
-    const sourceList = (activeManagerRole === 'all') ? allMonthly : shiftTransactions;
+  /* =========================================================
+     3. MODAL ADMIN: ARSIPKAN & HAPUS SETIAP SHIFT YANG SELESAI
+     ========================================================= */
+  function injectShiftAdminModal() {
+    if (document.getElementById('shiftAdminModalOverlay')) return;
 
-    const pagi = { cash: 0, qris: 0, invoices: new Set() };
-    const malam = { cash: 0, qris: 0, invoices: new Set() };
+    const modal = document.createElement('div');
+    modal.id = 'shiftAdminModalOverlay';
+    modal.style.cssText = `
+      position: fixed; inset: 0; z-index: 100000;
+      background: rgba(15, 23, 42, 0.72);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; font-family: inherit;
+    `;
 
-    sourceList.forEach(tx => {
-      if (tx.Tanggal !== targetDate) return;
-      const txMin = parseTimeToMinutes(tx.Waktu);
-      if (txMin === null) return;
+    modal.innerHTML = `
+      <div style="
+        background: #ffffff; color: #0f172a; width: 100%; max-width: 440px;
+        border-radius: 16px; padding: 20px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.45);
+      ">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="margin:0; font-size:17px; font-weight:800;">🧹 Kelola & Hapus Shift</h3>
+          <button type="button" id="btnCloseShiftAdminModal" style="
+            background:#e2e8f0; border:none; border-radius:8px; padding:5px 10px;
+            font-weight:700; cursor:pointer; color:#0f172a;
+          ">Tutup</button>
+        </div>
+        <p style="margin:0 0 14px; font-size:12px; color:#64748b; line-height:1.4;">
+          Menghapus shift akan <b>mengarsipkan rekap</b> ke Cloud (<code>shift_history</code>) lalu mengosongkan transaksi shift tersebut ke <b>Rp 0</b>. Laporan bulanan utama tetap aman.
+        </p>
 
-      const isPagi = (txMin >= 8 * 60 && txMin < 16 * 60);
-      const bucket = isPagi ? pagi : malam;
-      const amt = Number(tx.Total) || 0;
-      const m = String(tx.Metode || 'Tunai').toLowerCase();
-      if (m.includes('qris')) bucket.qris += amt;
-      else if (m.includes('tunai')) bucket.cash += amt;
-      if (tx.NoFaktur && tx.NoFaktur !== '-') bucket.invoices.add(tx.NoFaktur);
+        <div id="shiftAdminCardPagi" style="
+          border:1px solid #cbd5e1; border-radius:12px; padding:12px; margin-bottom:10px; background:#fffbeb;
+        ">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <strong style="font-size:14px;">☀️ Shift Pagi</strong>
+            <span id="admPagiCount" style="font-size:12px; color:#64748b;">Memuat...</span>
+          </div>
+          <div id="admPagiStats" style="font-size:12px; color:#334155; margin-bottom:10px;">
+            Cash: - | QRIS: - | Total: -
+          </div>
+          <button type="button" id="btnAdmClearPagi" style="
+            width:100%; padding:9px; border:none; border-radius:8px;
+            background:#dc2626; color:#fff; font-weight:700; font-size:13px; cursor:pointer;
+          ">🗑️ Arsipkan & Hapus Shift Pagi</button>
+        </div>
+
+        <div id="shiftAdminCardMalam" style="
+          border:1px solid #cbd5e1; border-radius:12px; padding:12px; background:#eff6ff;
+        ">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <strong style="font-size:14px;">🌙 Shift Malam</strong>
+            <span id="admMalamCount" style="font-size:12px; color:#64748b;">Memuat...</span>
+          </div>
+          <div id="admMalamStats" style="font-size:12px; color:#334155; margin-bottom:10px;">
+            Cash: - | QRIS: - | Total: -
+          </div>
+          <button type="button" id="btnAdmClearMalam" style="
+            width:100%; padding:9px; border:none; border-radius:8px;
+            background:#dc2626; color:#fff; font-weight:700; font-size:13px; cursor:pointer;
+          ">🗑️ Arsipkan & Hapus Shift Malam</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById('btnCloseShiftAdminModal').addEventListener('click', closeShiftAdminModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeShiftAdminModal();
     });
 
-    const fmt = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
-    const updateStatus = (prefix, bucket) => {
-      const countEl = document.getElementById(`mgrShift${prefix}Count`);
-      const cashEl = document.getElementById(`mgr${prefix}Cash`);
-      const qrisEl = document.getElementById(`mgr${prefix}Qris`);
-      const totalEl = document.getElementById(`mgr${prefix}Total`);
-      if (countEl) countEl.innerText = `${bucket.invoices.size} nota`;
-      if (cashEl) cashEl.innerText = fmt(bucket.cash);
-      if (qrisEl) qrisEl.innerText = fmt(bucket.qris);
-      if (totalEl) totalEl.innerText = fmt(bucket.cash + bucket.qris);
-
-      const fisikRaw = (document.getElementById(`mgr${prefix}Fisik`)?.value || '').trim();
-      const statusEl = document.getElementById(`mgr${prefix}Status`);
-      if (!statusEl) return;
-
-      if (fisikRaw === '' || isNaN(parseFloat(fisikRaw))) {
-        statusEl.style.background = '#f1f5f9';
-        statusEl.style.color = '#475569';
-        statusEl.innerText = 'Isi fisik laci utk cek +/-';
-        return;
-      }
-
-      const diff = parseFloat(fisikRaw) - bucket.cash;
-      if (diff === 0) {
-        statusEl.style.background = '#dcfce7';
-        statusEl.style.color = '#15803d';
-        statusEl.innerText = '✅ PAS (Rp 0)';
-      } else if (diff > 0) {
-        statusEl.style.background = '#fef9c3';
-        statusEl.style.color = '#a16207';
-        statusEl.innerText = `⚠️ PLUS +${fmt(diff)}`;
-      } else {
-        statusEl.style.background = '#fee2e2';
-        statusEl.style.color = '#dc2626';
-        statusEl.innerText = `❌ MINUS -${fmt(Math.abs(diff))}`;
-      }
-    };
-
-    updateStatus('Pagi', pagi);
-    updateStatus('Malam', malam);
+    document.getElementById('btnAdmClearPagi').addEventListener('click', () => archiveAndClearShift('pagi'));
+    document.getElementById('btnAdmClearMalam').addEventListener('click', () => archiveAndClearShift('malam'));
   }
 
-  function closeShiftByAdmin(shiftKey) {
-    const ownerOn = typeof isOwnerLoggedIn !== 'undefined' && isOwnerLoggedIn;
-    if (!ownerOn && activeManagerRole !== 'all') {
-      alert('🔒 Hanya Owner / Manager yang bisa menutup shift!');
+  function loadShiftSummaryForAdmin(shiftKey) {
+    const path = shiftKey === 'pagi'
+      ? 'warkop_data/shift_pagi/transactions'
+      : 'warkop_data/shift_malam/transactions';
+    const prefix = shiftKey === 'pagi' ? 'Pagi' : 'Malam';
+    const countEl = document.getElementById(`adm${prefix}Count`);
+    const statsEl = document.getElementById(`adm${prefix}Stats`);
+
+    if (typeof isCloudReady === 'undefined' || !isCloudReady || typeof db === 'undefined' || !db) {
+      if (countEl) countEl.innerText = 'Cloud offline';
+      return;
+    }
+
+    db.ref(path).once('value', (snap) => {
+      const txList = safeArray(snap.val());
+      let cash = 0, qris = 0;
+      txList.forEach(tx => {
+        const amt = Number(tx.Total) || 0;
+        const m = String(tx.Metode || 'Tunai').toLowerCase();
+        if (m.includes('qris')) qris += amt;
+        else if (m.includes('tunai')) cash += amt;
+      });
+      if (countEl) countEl.innerText = `${txList.length} item`;
+      if (statsEl) statsEl.innerText = `Cash: ${fmtRp(cash)} | QRIS: ${fmtRp(qris)} | Total: ${fmtRp(cash + qris)}`;
+    });
+  }
+
+  function openShiftAdminModal() {
+    if (activeShiftKey !== 'all') {
+      alert('🔒 Hanya Owner / Manager yang bisa menghapus shift!');
+      return;
+    }
+    injectShiftAdminModal();
+    document.getElementById('shiftAdminModalOverlay').style.display = 'flex';
+    loadShiftSummaryForAdmin('pagi');
+    loadShiftSummaryForAdmin('malam');
+  }
+
+  function closeShiftAdminModal() {
+    const modal = document.getElementById('shiftAdminModalOverlay');
+    if (modal) modal.style.display = 'none';
+  }
+
+  function archiveAndClearShift(shiftKey) {
+    if (activeShiftKey !== 'all') {
+      alert('🔒 Hanya Owner / Manager yang bisa menghapus shift!');
       return;
     }
     const label = shiftKey === 'pagi' ? 'Shift Pagi' : 'Shift Malam';
-    const fisikInputId = shiftKey === 'pagi' ? 'mgrPagiFisik' : 'mgrMalamFisik';
-    const fisikVal = parseFloat(document.getElementById(fisikInputId)?.value) || 0;
+    const path = shiftKey === 'pagi'
+      ? 'warkop_data/shift_pagi/transactions'
+      : 'warkop_data/shift_malam/transactions';
 
-    if (!confirm(`Yakin ingin MENUTUP & MENGOSONGKAN ${label} sekarang?\n\n• Data shift akan diarsipkan ke Cloud.\n• Daftar transaksi ${label} akan dikosongkan ke Rp 0.`)) return;
-
-    const path = shiftKey === 'pagi' ? 'warkop_data/shift_pagi/transactions' : 'warkop_data/shift_malam/transactions';
     if (typeof isCloudReady === 'undefined' || !isCloudReady || typeof db === 'undefined' || !db) {
-      return alert('Cloud belum terhubung.');
+      alert('Cloud belum terhubung.');
+      return;
+    }
+
+    if (!confirm(`Yakin ingin MENGARSIPKAN & MENGHAPUS semua transaksi ${label}?\n\n• Rekap akan disimpan ke Cloud (shift_history).\n• Data aktif ${label} akan kembali Rp 0.`)) {
+      return;
     }
 
     db.ref(path).once('value', (snap) => {
@@ -237,83 +364,71 @@
         label: label,
         tanggalTutup: now.toLocaleDateString('id-ID'),
         jamTutup: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-        ditutupOleh: ownerOn ? 'OWNER' : 'MANAGER',
+        ditutupOleh: (typeof isOwnerLoggedIn !== 'undefined' && isOwnerLoggedIn) ? 'OWNER' : 'MANAGER',
         jumlahItem: txList.length,
         cashSistem: cashTotal,
         qrisSistem: qrisTotal,
         totalOmset: cashTotal + qrisTotal,
-        fisikLaci: fisikVal,
-        selisih: fisikVal > 0 ? (fisikVal - cashTotal) : 0,
         timestamp: firebase.database.ServerValue.TIMESTAMP
       };
 
       db.ref('warkop_data/shift_history').push(archivePayload);
       db.ref(path).remove().then(() => {
-        if (typeof silentLog === 'function') silentLog('TUTUP_SHIFT', archivePayload);
-        if (document.getElementById(fisikInputId)) document.getElementById(fisikInputId).value = '';
-        shiftTransactions = [];
-        renderManagerShiftCards();
-        alert(`✅ ${label} berhasil ditutup & diarsipkan ke Cloud!\nSekarang kembali Rp 0.`);
+        if (typeof silentLog === 'function') silentLog('HAPUS_SHIFT', archivePayload);
+        loadShiftSummaryForAdmin(shiftKey);
+        alert(`✅ ${label} berhasil diarsipkan & dihapus!\nSekarang kembali Rp 0.`);
+      }).catch((err) => {
+        alert(`Gagal menghapus ${label}: ${err.message}`);
       });
     });
   }
 
-  // Override fungsi loginManager & logoutManager bawaan
-  window.loginManager = function () {
-    const inputPin = prompt('Masukkan PIN Manager / PIN Shift:');
-    if (inputPin === null) return;
+  /* =========================================================
+     4. KUNCI TAMPILAN MANAGER & REKAP SESUAI SHIFT LOGIN
+     ========================================================= */
+  function applyShiftVisibilityToManager() {
+    const cardPagi = document.getElementById('mgrCardPagi');
+    const cardMalam = document.getElementById('mgrCardMalam');
+    const grid = document.getElementById('mgrShiftCardsGrid');
+    const btnClosePagi = document.getElementById('btnCloseShiftPagi');
+    const btnCloseMalam = document.getElementById('btnCloseShiftMalam');
 
-    if (inputPin === MANAGER_PIN || inputPin === OWNER_PIN) {
-      activeManagerRole = 'all';
-      activeShiftKey = 'all';
-    } else if (inputPin === SHIFT_PAGI_PIN) {
-      activeManagerRole = 'pagi';
-      activeShiftKey = 'pagi';
-    } else if (inputPin === SHIFT_MALAM_PIN) {
-      activeManagerRole = 'malam';
-      activeShiftKey = 'malam';
+    if (activeShiftKey === 'pagi') {
+      if (cardPagi) cardPagi.style.display = 'block';
+      if (cardMalam) cardMalam.style.display = 'none';
+      if (grid) grid.style.gridTemplateColumns = '1fr';
+      if (btnClosePagi) btnClosePagi.style.display = 'none';
+      if (btnCloseMalam) btnCloseMalam.style.display = 'none';
+    } else if (activeShiftKey === 'malam') {
+      if (cardPagi) cardPagi.style.display = 'none';
+      if (cardMalam) cardMalam.style.display = 'block';
+      if (grid) grid.style.gridTemplateColumns = '1fr';
+      if (btnClosePagi) btnClosePagi.style.display = 'none';
+      if (btnCloseMalam) btnCloseMalam.style.display = 'none';
     } else {
-      alert('PIN Salah! Akses Ditolak.');
-      return;
+      if (cardPagi) cardPagi.style.display = 'block';
+      if (cardMalam) cardMalam.style.display = 'block';
+      if (grid) grid.style.gridTemplateColumns = '1fr 1fr';
+      if (btnClosePagi) btnClosePagi.style.display = 'block';
+      if (btnCloseMalam) btnCloseMalam.style.display = 'block';
     }
+  }
 
-    localStorage.setItem('warkop_active_shift', activeShiftKey);
-    if (typeof isManagerLoggedIn !== 'undefined') window.isManagerLoggedIn = true;
-    shiftTransactions = [];
-    listenActiveShiftTransactions();
+  function listenActiveShiftTransactions() {
+    if (typeof isCloudReady === 'undefined' || !isCloudReady || typeof db === 'undefined' || !db) return;
+    db.ref(getActiveShiftPath()).on('value', (snapshot) => {
+      shiftTransactions = safeArray(snapshot.val());
+    });
+  }
 
-    if (typeof updateVoidPinUI === 'function') updateVoidPinUI();
-    if (typeof renderManagerStockTable === 'function') renderManagerStockTable();
-    if (typeof populateManagerRestockSelect === 'function') populateManagerRestockSelect();
-    if (typeof populateManagerSummaryDates === 'function') populateManagerSummaryDates();
-    applyManagerShiftVisibility();
-    renderManagerShiftCards();
-    const modal = document.getElementById('managerModal');
-    if (modal) modal.style.display = 'flex';
-  };
-
-  window.logoutManager = function () {
-    if (typeof isManagerLoggedIn !== 'undefined') window.isManagerLoggedIn = false;
-    activeManagerRole = 'all';
-    const mgr = document.getElementById('managerModal');
-    const opname = document.getElementById('stockOpnameModal');
-    if (mgr) mgr.style.display = 'none';
-    if (opname) opname.style.display = 'none';
-  };
-
-  // Ekspos ke global agar onclick di HTML tetap jalan
-  window.renderManagerShiftCards = renderManagerShiftCards;
-  window.closeShiftByAdmin = closeShiftByAdmin;
-  window.getShiftCodeByHour = getShiftCodeByHour;
-  window.getActiveShiftPath = getActiveShiftPath;
-  window.listenActiveShiftTransactions = listenActiveShiftTransactions;
-
-  // Hook filter shift pada generateNextInvoiceNumber
+  /* =========================================================
+     5. HOOK NOMOR FAKTUR & SIMPAN TRANSAKSI KE FOLDER SHIFT
+     ========================================================= */
   if (typeof window.generateNextInvoiceNumber === 'function') {
     const _origGenInv = window.generateNextInvoiceNumber;
     window.generateNextInvoiceNumber = function () {
       const base = _origGenInv.apply(this, arguments);
-      const shiftCode = getShiftCodeByHour(new Date());
+      const shiftCode = getShiftCode();
       if (typeof base === 'string' && !base.includes(`-${shiftCode}-`)) {
         const parts = base.split('-');
         if (parts.length >= 3) {
@@ -324,7 +439,6 @@
     };
   }
 
-  // Hook mirror transaksi ke folder shift saat executeTransaction
   if (typeof window.executeTransaction === 'function') {
     const _origExecTx = window.executeTransaction;
     window.executeTransaction = function () {
@@ -343,9 +457,27 @@
     };
   }
 
-  // Inisialisasi otomatis saat halaman selesai dimuat
+  const _origLoginMgr = window.loginManager;
+  window.loginManager = function () {
+    if (typeof _origLoginMgr === 'function') _origLoginMgr.apply(this, arguments);
+    setTimeout(applyShiftVisibilityToManager, 50);
+  };
+
+  window.closeShiftByAdmin = archiveAndClearShift;
+  window.openShiftAdminModal = openShiftAdminModal;
+
+  /* =========================================================
+     6. INISIALISASI SAAT WEB DIBUKA
+     ========================================================= */
   window.addEventListener('DOMContentLoaded', () => {
-    injectHistoryShiftFilter();
-    listenActiveShiftTransactions();
+    injectLoginOverlay();
+    if (!activeShiftKey) {
+      showLoginOverlay();
+    } else {
+      hideLoginOverlay();
+      renderShiftBadge();
+      applyShiftVisibilityToManager();
+      listenActiveShiftTransactions();
+    }
   });
 })();
