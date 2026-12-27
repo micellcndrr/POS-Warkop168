@@ -1,7 +1,10 @@
 /* =================================================================
-   SHIFT-MANAGER.JS — Full-Screen Login + Hapus Shift oleh Admin
+   SHIFT-MANAGER.JS — Full-Screen Login + Hapus Shift + Filter Faktur
    Warkop Pancong 168
    PIN Owner: 1122 | Manager: 0809 | Shift Pagi: 1909 | Shift Malam: 2009
+   Jam Shift (Tanpa Toleransi):
+   - Shift Pagi (S1)  : 07:00 - 18:59
+   - Shift Malam (S2) : 19:00 - 06:59
    ================================================================= */
 
 (function () {
@@ -32,7 +35,7 @@
     if (activeShiftKey === 'pagi') return 'S1';
     if (activeShiftKey === 'malam') return 'S2';
     const hour = new Date().getHours();
-    return (hour >= 8 && hour < 16) ? 'S1' : 'S2';
+    return (hour >= 7 && hour < 19) ? 'S1' : 'S2';
   }
 
   function getShiftLabel(key) {
@@ -43,6 +46,25 @@
 
   function fmtRp(n) {
     return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+  }
+
+  function parseTimeToMinutes(timeStr) {
+    const raw = String(timeStr || '').trim().replace('.', ':');
+    const parts = raw.split(':');
+    if (parts.length < 2) return null;
+    const h = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10);
+    if (isNaN(h) || isNaN(m)) return null;
+    return (h * 60) + m;
+  }
+
+  function detectTxShift(tx) {
+    const inv = String(tx.NoFaktur || '').toUpperCase();
+    if (inv.includes('-S1-')) return 'S1';
+    if (inv.includes('-S2-')) return 'S2';
+    const mins = parseTimeToMinutes(tx.Waktu);
+    if (mins !== null) return (mins >= 7 * 60 && mins < 19 * 60) ? 'S1' : 'S2';
+    return 'S1';
   }
 
   /* =========================================================
@@ -95,8 +117,8 @@
           "
         >Masuk Kasir</button>
         <div style="margin-top: 16px; font-size: 11px; color: #94a3b8; line-height: 1.5;">
-          Login terkunci sesuai shift masing-masing.<br>
-          Hubungi Owner jika lupa PIN.
+          Shift Pagi: 07:00 - 18:59 | Shift Malam: 19:00 - 06:59<br>
+          Login terkunci sesuai shift masing-masing.
         </div>
       </div>
     `;
@@ -150,6 +172,7 @@
     hideLoginOverlay();
     renderShiftBadge();
     applyShiftVisibilityToManager();
+    syncHistoryShiftFilterUI();
     listenActiveShiftTransactions();
   }
 
@@ -211,7 +234,136 @@
   }
 
   /* =========================================================
-     3. MODAL ADMIN: ARSIPKAN & HAPUS SETIAP SHIFT YANG SELESAI
+     3. FILTER & RINGKASAN LAPORAN FAKTUR PER SHIFT
+     ========================================================= */
+  function injectHistoryShiftFilter() {
+    const searchInput = document.getElementById('historySearchInput');
+    if (!searchInput) return;
+
+    if (!document.getElementById('historyShiftFilter')) {
+      const parent = searchInput.parentElement;
+      if (parent) {
+        parent.style.display = 'flex';
+        parent.style.gap = '6px';
+        parent.style.flexWrap = 'wrap';
+      }
+      searchInput.style.flex = '1';
+      searchInput.style.minWidth = '180px';
+
+      const select = document.createElement('select');
+      select.id = 'historyShiftFilter';
+      select.className = 'input-field';
+      select.style.cssText = 'margin:0; width:auto; font-weight:700;';
+      select.innerHTML = `
+        <option value="all">Semua Shift</option>
+        <option value="S1">☀️ Shift Pagi (S1)</option>
+        <option value="S2">🌙 Shift Malam (S2)</option>
+      `;
+      select.addEventListener('change', () => {
+        if (typeof window.renderHistoryTable === 'function') window.renderHistoryTable();
+      });
+      parent.appendChild(select);
+    }
+
+    if (!document.getElementById('historyShiftSummaryBar')) {
+      const bar = document.createElement('div');
+      bar.id = 'historyShiftSummaryBar';
+      bar.style.cssText = `
+        margin-bottom: 8px; padding: 8px 10px; border-radius: 8px;
+        background: #f1f5f9; border: 1px solid #cbd5e1;
+        font-size: 12px; font-weight: 700; color: #0f172a;
+        display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between;
+      `;
+      const searchParent = searchInput.parentElement;
+      if (searchParent && searchParent.parentElement) {
+        searchParent.parentElement.insertBefore(bar, searchParent.nextSibling);
+      }
+    }
+
+    syncHistoryShiftFilterUI();
+  }
+
+  function syncHistoryShiftFilterUI() {
+    const select = document.getElementById('historyShiftFilter');
+    if (!select) return;
+    if (activeShiftKey === 'pagi') {
+      select.value = 'S1';
+      select.disabled = true;
+    } else if (activeShiftKey === 'malam') {
+      select.value = 'S2';
+      select.disabled = true;
+    } else {
+      select.disabled = false;
+    }
+  }
+
+  function applyHistoryShiftFilteringAndSummary() {
+    injectHistoryShiftFilter();
+    const select = document.getElementById('historyShiftFilter');
+    const summaryBar = document.getElementById('historyShiftSummaryBar');
+    const tbody = document.querySelector('#historyModal tbody');
+    if (!select || !summaryBar) return;
+
+    const filterVal = (activeShiftKey === 'pagi') ? 'S1'
+      : (activeShiftKey === 'malam') ? 'S2'
+      : (select.value || 'all');
+
+    let cash = 0, qris = 0, total = 0;
+    const invoices = new Set();
+
+    if (tbody) {
+      const rows = Array.from(tbody.querySelectorAll('tr'));
+      rows.forEach(tr => {
+        const text = (tr.innerText || '').toUpperCase();
+        const isS1 = text.includes('-S1-');
+        const isS2 = text.includes('-S2-');
+
+        let match = true;
+        if (filterVal === 'S1') match = isS1;
+        else if (filterVal === 'S2') match = isS2;
+
+        tr.style.display = match ? '' : 'none';
+
+        if (match) {
+          const invMatch = text.match(/INV-[A-Z0-9-]+/);
+          if (invMatch) invoices.add(invMatch[0]);
+        }
+      });
+    }
+
+    // Hitung ulang nominal akurat dari sumber transaksi
+    const source = (activeShiftKey === 'pagi' || activeShiftKey === 'malam')
+      ? shiftTransactions
+      : (typeof monthlyTransactions !== 'undefined' ? monthlyTransactions : []);
+
+    const searchQ = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
+    source.forEach(tx => {
+      const txShift = detectTxShift(tx);
+      if (filterVal !== 'all' && txShift !== filterVal) return;
+      if (searchQ) {
+        const blob = `${tx.NoFaktur || ''} ${tx.Menu || ''} ${tx.Tanggal || ''}`.toLowerCase();
+        if (!blob.includes(searchQ)) return;
+      }
+      const amt = Number(tx.Total) || 0;
+      const m = String(tx.Metode || 'Tunai').toLowerCase();
+      if (m.includes('qris')) qris += amt;
+      else if (m.includes('tunai')) cash += amt;
+      total += amt;
+      if (tx.NoFaktur && tx.NoFaktur !== '-') invoices.add(tx.NoFaktur);
+    });
+
+    const label = filterVal === 'S1' ? '☀️ Shift Pagi (S1)'
+      : filterVal === 'S2' ? '🌙 Shift Malam (S2)'
+      : '📊 Semua Shift';
+
+    summaryBar.innerHTML = `
+      <span>${label} (${invoices.size} nota)</span>
+      <span>Cash: ${fmtRp(cash)} | QRIS: ${fmtRp(qris)} | Total: ${fmtRp(total)}</span>
+    `;
+  }
+
+  /* =========================================================
+     4. MODAL ADMIN: ARSIPKAN & HAPUS SETIAP SHIFT YANG SELESAI
      ========================================================= */
   function injectShiftAdminModal() {
     if (document.getElementById('shiftAdminModalOverlay')) return;
@@ -245,7 +397,7 @@
           border:1px solid #cbd5e1; border-radius:12px; padding:12px; margin-bottom:10px; background:#fffbeb;
         ">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <strong style="font-size:14px;">☀️ Shift Pagi</strong>
+            <strong style="font-size:14px;">☀️ Shift Pagi (07:00 - 18:59)</strong>
             <span id="admPagiCount" style="font-size:12px; color:#64748b;">Memuat...</span>
           </div>
           <div id="admPagiStats" style="font-size:12px; color:#334155; margin-bottom:10px;">
@@ -261,7 +413,7 @@
           border:1px solid #cbd5e1; border-radius:12px; padding:12px; background:#eff6ff;
         ">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <strong style="font-size:14px;">🌙 Shift Malam</strong>
+            <strong style="font-size:14px;">🌙 Shift Malam (19:00 - 06:59)</strong>
             <span id="admMalamCount" style="font-size:12px; color:#64748b;">Memuat...</span>
           </div>
           <div id="admMalamStats" style="font-size:12px; color:#334155; margin-bottom:10px;">
@@ -384,7 +536,7 @@
   }
 
   /* =========================================================
-     4. KUNCI TAMPILAN MANAGER & REKAP SESUAI SHIFT LOGIN
+     5. KUNCI TAMPILAN MANAGER & REKAP SESUAI SHIFT LOGIN
      ========================================================= */
   function applyShiftVisibilityToManager() {
     const cardPagi = document.getElementById('mgrCardPagi');
@@ -422,7 +574,7 @@
   }
 
   /* =========================================================
-     5. HOOK NOMOR FAKTUR & SIMPAN TRANSAKSI KE FOLDER SHIFT
+     6. HOOK NOMOR FAKTUR, TRANSAKSI, & RENDER FAKTUR
      ========================================================= */
   if (typeof window.generateNextInvoiceNumber === 'function') {
     const _origGenInv = window.generateNextInvoiceNumber;
@@ -457,6 +609,15 @@
     };
   }
 
+  if (typeof window.renderHistoryTable === 'function') {
+    const _origRenderHistory = window.renderHistoryTable;
+    window.renderHistoryTable = function () {
+      const result = _origRenderHistory.apply(this, arguments);
+      applyHistoryShiftFilteringAndSummary();
+      return result;
+    };
+  }
+
   const _origLoginMgr = window.loginManager;
   window.loginManager = function () {
     if (typeof _origLoginMgr === 'function') _origLoginMgr.apply(this, arguments);
@@ -467,10 +628,11 @@
   window.openShiftAdminModal = openShiftAdminModal;
 
   /* =========================================================
-     6. INISIALISASI SAAT WEB DIBUKA
+     7. INISIALISASI SAAT WEB DIBUKA
      ========================================================= */
   window.addEventListener('DOMContentLoaded', () => {
     injectLoginOverlay();
+    injectHistoryShiftFilter();
     if (!activeShiftKey) {
       showLoginOverlay();
     } else {
