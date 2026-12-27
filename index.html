@@ -363,6 +363,9 @@
           <span id="cloudStatusBadge" class="cloud-badge">Menghubungkan...</span>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-header btn-shift-wa" style="background: #15803d; color: #fff;" onclick="openShiftReportModal()">
+  Tutup Shift (WA)
+</button>
           <button class="btn-header" style="background:#d97706;" onclick="loginManager()">🧑‍💼 Dashboard Manager</button>
           <button class="btn-header" onclick="loginAdmin()">🔑 Dashboard Owner</button>
         </div>
@@ -441,7 +444,6 @@
 
         <button class="btn-action btn-pay-main" onclick="openPaymentModal()">💳 Transaksi & Pembayaran</button>
         <button class="btn-action btn-history" onclick="openHistoryModal('kasir')">📜 Laporan Penjualan & Faktur</button>
-        <button class="btn-action btn-shift-wa" onclick="openShiftReportModal()">📲 Laporan Tutup Shift (WA)</button>
         <button class="btn-action btn-expense" onclick="openExpenseModal()">💸 Catatan Pengeluaran</button>
         <button class="btn-action btn-clear" onclick="requestClearCartWithPin()">🔒 Kosongkan Keranjang</button>
       </div>
