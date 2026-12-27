@@ -1,6 +1,6 @@
 /* =================================================================
    SHIFT-MANAGER.JS — Full-Screen Login + Hapus Shift + Filter Faktur
-   Warkop Pancong 168
+   + Download Excel/CSV Laporan Bulanan (Warkop Pancong 168)
    PIN Owner: 1122 | Manager: 0809 | Shift Pagi: 1909 | Shift Malam: 2009
    Jam Shift (Tanpa Toleransi):
    - Shift Pagi (S1)  : 07:00 - 18:59
@@ -65,6 +65,14 @@
     const mins = parseTimeToMinutes(tx.Waktu);
     if (mins !== null) return (mins >= 7 * 60 && mins < 19 * 60) ? 'S1' : 'S2';
     return 'S1';
+  }
+
+  function csvEscape(val) {
+    const str = String(val === undefined || val === null ? '' : val);
+    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
   }
 
   /* =========================================================
@@ -234,22 +242,108 @@
   }
 
   /* =========================================================
-     3. FILTER & RINGKASAN LAPORAN FAKTUR PER SHIFT
+     3. EXPORT EXCEL / CSV LAPORAN FAKTUR
+     ========================================================= */
+  function exportHistoryToCSV() {
+    const select = document.getElementById('historyShiftFilter');
+    const filterVal = (activeShiftKey === 'pagi') ? 'S1'
+      : (activeShiftKey === 'malam') ? 'S2'
+      : (select ? select.value : 'all');
+
+    const source = (activeShiftKey === 'pagi' || activeShiftKey === 'malam')
+      ? shiftTransactions
+      : (typeof monthlyTransactions !== 'undefined' ? monthlyTransactions : []);
+
+    const searchQ = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
+
+    const filtered = [];
+    let cashTotal = 0;
+    let qrisTotal = 0;
+    let grandTotal = 0;
+    const uniqueInvoices = new Set();
+
+    source.forEach(tx => {
+      const txShift = detectTxShift(tx);
+      if (filterVal !== 'all' && txShift !== filterVal) return;
+      if (searchQ) {
+        const blob = `${tx.NoFaktur || ''} ${tx.Menu || ''} ${tx.Tanggal || ''}`.toLowerCase();
+        if (!blob.includes(searchQ)) return;
+      }
+      const total = Number(tx.Total) || 0;
+      const metode = String(tx.Metode || 'Tunai');
+      if (metode.toLowerCase().includes('qris')) qrisTotal += total;
+      else if (metode.toLowerCase().includes('tunai')) cashTotal += total;
+      grandTotal += total;
+      if (tx.NoFaktur && tx.NoFaktur !== '-') uniqueInvoices.add(tx.NoFaktur);
+      filtered.push({ ...tx, _shift: txShift });
+    });
+
+    if (filtered.length === 0) {
+      alert('Tidak ada data transaksi untuk di-export.');
+      return;
+    }
+
+    const lines = [];
+    // UTF-8 BOM agar Excel membaca teks & rupiah dengan rapi
+    lines.push(['No. Faktur', 'Tanggal', 'Jam', 'Shift', 'Menu / Item', 'Qty', 'Metode', 'Total'].map(csvEscape).join(','));
+
+    filtered.forEach(tx => {
+      lines.push([
+        tx.NoFaktur || '-',
+        tx.Tanggal || '-',
+        tx.Waktu || '-',
+        tx._shift === 'S1' ? 'Shift Pagi (S1)' : 'Shift Malam (S2)',
+        tx.Menu || '-',
+        tx.Qty || 1,
+        tx.Metode || 'Tunai',
+        Number(tx.Total) || 0
+      ].map(csvEscape).join(','));
+    });
+
+    // Baris Ringkasan di bagian bawah
+    lines.push('');
+    lines.push(['RINGKASAN', `Jumlah Nota: ${uniqueInvoices.size}`, '', '', '', '', 'Total Cash', cashTotal].map(csvEscape).join(','));
+    lines.push(['', '', '', '', '', '', 'Total QRIS', qrisTotal].map(csvEscape).join(','));
+    lines.push(['', '', '', '', '', '', 'TOTAL OMSET', grandTotal].map(csvEscape).join(','));
+
+    const csvContent = '\uFEFF' + lines.join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const shiftSuffix = filterVal === 'all' ? 'SemuaShift' : filterVal;
+    const filename = `Laporan_Faktur_Warkop168_${shiftSuffix}_${yyyy}-${mm}-${dd}.csv`;
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  /* =========================================================
+     4. FILTER, TOMBOL CSV, & RINGKASAN LAPORAN FAKTUR
      ========================================================= */
   function injectHistoryShiftFilter() {
     const searchInput = document.getElementById('historySearchInput');
     if (!searchInput) return;
 
-    if (!document.getElementById('historyShiftFilter')) {
-      const parent = searchInput.parentElement;
-      if (parent) {
-        parent.style.display = 'flex';
-        parent.style.gap = '6px';
-        parent.style.flexWrap = 'wrap';
-      }
-      searchInput.style.flex = '1';
-      searchInput.style.minWidth = '180px';
+    const parent = searchInput.parentElement;
+    if (parent) {
+      parent.style.display = 'flex';
+      parent.style.gap = '6px';
+      parent.style.flexWrap = 'wrap';
+      parent.style.alignItems = 'center';
+    }
+    searchInput.style.flex = '1';
+    searchInput.style.minWidth = '180px';
 
+    if (!document.getElementById('historyShiftFilter')) {
       const select = document.createElement('select');
       select.id = 'historyShiftFilter';
       select.className = 'input-field';
@@ -265,6 +359,20 @@
       parent.appendChild(select);
     }
 
+    if (!document.getElementById('btnExportHistoryCSV')) {
+      const btnCsv = document.createElement('button');
+      btnCsv.type = 'button';
+      btnCsv.id = 'btnExportHistoryCSV';
+      btnCsv.innerText = '📥 Download CSV';
+      btnCsv.style.cssText = `
+        background: #16a34a; color: #ffffff; border: none;
+        border-radius: 8px; padding: 9px 12px; font-size: 13px;
+        font-weight: 700; cursor: pointer; white-space: nowrap;
+      `;
+      btnCsv.addEventListener('click', exportHistoryToCSV);
+      parent.appendChild(btnCsv);
+    }
+
     if (!document.getElementById('historyShiftSummaryBar')) {
       const bar = document.createElement('div');
       bar.id = 'historyShiftSummaryBar';
@@ -274,9 +382,8 @@
         font-size: 12px; font-weight: 700; color: #0f172a;
         display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between;
       `;
-      const searchParent = searchInput.parentElement;
-      if (searchParent && searchParent.parentElement) {
-        searchParent.parentElement.insertBefore(bar, searchParent.nextSibling);
+      if (parent && parent.parentElement) {
+        parent.parentElement.insertBefore(bar, parent.nextSibling);
       }
     }
 
@@ -331,7 +438,6 @@
       });
     }
 
-    // Hitung ulang nominal akurat dari sumber transaksi
     const source = (activeShiftKey === 'pagi' || activeShiftKey === 'malam')
       ? shiftTransactions
       : (typeof monthlyTransactions !== 'undefined' ? monthlyTransactions : []);
@@ -363,7 +469,7 @@
   }
 
   /* =========================================================
-     4. MODAL ADMIN: ARSIPKAN & HAPUS SETIAP SHIFT YANG SELESAI
+     5. MODAL ADMIN: ARSIPKAN & HAPUS SETIAP SHIFT YANG SELESAI
      ========================================================= */
   function injectShiftAdminModal() {
     if (document.getElementById('shiftAdminModalOverlay')) return;
@@ -536,7 +642,7 @@
   }
 
   /* =========================================================
-     5. KUNCI TAMPILAN MANAGER & REKAP SESUAI SHIFT LOGIN
+     6. KUNCI TAMPILAN MANAGER & REKAP SESUAI SHIFT LOGIN
      ========================================================= */
   function applyShiftVisibilityToManager() {
     const cardPagi = document.getElementById('mgrCardPagi');
@@ -574,7 +680,7 @@
   }
 
   /* =========================================================
-     6. HOOK NOMOR FAKTUR, TRANSAKSI, & RENDER FAKTUR
+     7. HOOK NOMOR FAKTUR, TRANSAKSI, & RENDER FAKTUR
      ========================================================= */
   if (typeof window.generateNextInvoiceNumber === 'function') {
     const _origGenInv = window.generateNextInvoiceNumber;
@@ -626,9 +732,10 @@
 
   window.closeShiftByAdmin = archiveAndClearShift;
   window.openShiftAdminModal = openShiftAdminModal;
+  window.exportHistoryToCSV = exportHistoryToCSV;
 
   /* =========================================================
-     7. INISIALISASI SAAT WEB DIBUKA
+     8. INISIALISASI SAAT WEB DIBUKA
      ========================================================= */
   window.addEventListener('DOMContentLoaded', () => {
     injectLoginOverlay();
