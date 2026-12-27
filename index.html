@@ -4084,7 +4084,7 @@ function openSilentAuditModal() {
     function openHistoryModal(mode = 'kasir') {
       if (mode === 'owner') {
         if (!ensureOwnerAccess()) return;
-        currentHistoryViewMode = 'owner';
+        currentHistoryViewMode = 'owner'; 
         document.getElementById('historyModalTitle').innerText = '📜 Laporan Penjualan & Tutup Buku Bulanan (Owner)';
         document.getElementById('ownerHistoryFooter').style.display = 'block';
       } else {
