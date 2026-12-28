@@ -2269,16 +2269,17 @@ function openSilentAuditModal() {
    // Kosongkan dulu sebelum narik data khusus shift yang dipilih
    shiftTransactions = [];
    listenActiveShiftTransactions();
-
-   renderManagerStockTable();
-   populateManagerRestockSelect();
-   populateManagerSummaryDates();
-   applyManagerShiftVisibility();
-   renderManagerShiftCards();
-   document.getElementById('managerModal').style.display = 'flex';
- }
-
-
+  try {
+    renderManagerStockTable();
+    populateManagerRestockSelect();
+    populateManagerSummaryDates();
+    applyManagerShiftVisibility();
+    renderManagerShiftCards();
+    document.getElementById('managerModal').style.display = 'flex';
+  } catch (err) {
+    alert('Error Dashboard Manager: ' + err.message);
+  }
+}
  function populateManagerSummaryDates() {
    const select = document.getElementById('mgrSummaryDateSelect');
    if (!select) return;
