@@ -689,7 +689,7 @@
           <!-- KARTU SHIFT PAGI -->
           <div id="mgrCardPagi" style="background:#fff; border:1px solid #fed7aa; border-top:3px solid #f97316; border-radius:8px; padding:10px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <strong style="font-size:12px; color:#c2410c;">☀️ Shift Pagi (08–16)</strong>
+              <strong style="font-size:12px; color:#c2410c;">☀️ Shift Pagi (07:00 - 18:59)</strong>
               <span id="mgrShiftPagiCount" style="font-size:10px; background:#ffedd5; color:#9a3412; padding:2px 6px; border-radius:10px; font-weight:700;">0 nota</span>
             </div>
             <div style="font-size:11px; display:flex; justify-content:space-between; margin-bottom:3px;">
@@ -700,6 +700,10 @@
               <span style="color:#64748b;">QRIS:</span>
               <strong id="mgrPagiQris" style="color:#2563eb;">Rp 0</strong>
             </div>
+            <div style="font-size:11px; display:flex; justify-content:space-between; margin-bottom:3px;">
+  <span style="color:#64748b;">Online Delivery:</span>
+  <strong id="mgrPagiOnline" style="color:#7c3aed;">Rp 0</strong>
+</div>
             <div style="font-size:12px; display:flex; justify-content:space-between; border-top:1px dashed #e2e8f0; padding-top:4px; margin-bottom:6px;">
               <span>Total:</span>
               <strong id="mgrPagiTotal" style="color:#0f172a;">Rp 0</strong>
@@ -714,7 +718,7 @@
           <!-- KARTU SHIFT MALAM -->
           <div id="mgrCardMalam" style="background:#fff; border:1px solid #bfdbfe; border-top:3px solid #2563eb; border-radius:8px; padding:10px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <strong style="font-size:12px; color:#1d4ed8;">🌙 Shift Malam (16–24)</strong>
+              <strong style="font-size:12px; color:#1d4ed8;">🌙 Shift Malam (18:59 - 06:59)</strong>
               <span id="mgrShiftMalamCount" style="font-size:10pxj; background:#dbeafe; color:#1e40af; padding:2px 6px; border-radius:10px; font-weight:700;">0 nota</span>
             </div>
             <div style="font-size:11px; display:flex; justify-content:space-between; margin-bottom:3px;">
@@ -725,6 +729,10 @@
               <span style="color:#64748b;">QRIS:</span>
               <strong id="mgrMalamQris" style="color:#2563eb;">Rp 0</strong>
             </div>
+            <div style="font-size:11px; display:flex; justify-content:space-between; margin-bottom:3px;">
+  <span style="color:#64748b;">Online Delivery:</span>
+  <strong id="mgrMalamOnline" style="color:#7c3aed;">Rp 0</strong>
+</div>
             <div style="font-size:12px; display:flex; justify-content:space-between; border-top:1px dashed #e2e8f0; padding-top:4px; margin-bottom:6px;">
               <span>Total:</span>
               <strong id="mgrMalamTotal" style="color:#0f172a;">Rp 0</strong>
@@ -2295,6 +2303,56 @@ function openSilentAuditModal() {
    });
    select.value = todayStr;
  }
+
+ function renderManagerShiftCards() {
+  const dateSelect = document.getElementById('mgrSummaryDateSelect');
+  const targetDate = (dateSelect && dateSelect.value) ? dateSelect.value : getTodayDateString();
+  const fmt = (n) => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
+
+  const dayTx = (Array.isArray(monthlyTransactions) ? monthlyTransactions : []).filter(tx => tx.Tanggal === targetDate);
+
+  const pagi = { count: new Set(), cash: 0, qris: 0, online: 0, total: 0 };
+  const malam = { count: new Set(), cash: 0, qris: 0, online: 0, total: 0 };
+
+  dayTx.forEach(tx => {
+    const amt = Number(tx.Total) || 0;
+    const m = String(tx.Metode || 'Tunai').toLowerCase();
+    const waktu = String(tx.Waktu || tx.Jam || '');
+    const hourMatch = waktu.match(/(\d{1,2})[:.]/);
+    const hour = hourMatch ? parseInt(hourMatch[1], 10) : -1;
+
+    // Penentuan Shift: 07:00-18:59 = Pagi, selain itu = Malam
+    let bucket = malam;
+    if (tx._shift === 'S1' || tx.Shift === 'Shift Pagi' || (hour >= 7 && hour < 19)) {
+      bucket = pagi;
+    }
+
+    bucket.total += amt;
+    if (tx.NoFaktur && tx.NoFaktur !== '-') bucket.count.add(tx.NoFaktur);
+
+    if (m.includes('qris')) bucket.qris += amt;
+    else if (m.includes('online')) bucket.online += amt;
+    else if (m.includes('tunai') || m.includes('cash')) bucket.cash += amt;
+    else bucket.cash += amt;
+  });
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  // Isi Kartu Shift Pagi
+  setText('mgrShiftPagiCount', `${pagi.count.size} nota`);
+  setText('mgrPagiCash', fmt(pagi.cash));
+  setText('mgrPagiQris', fmt(pagi.qris));
+  setText('mgrPagiTotal', fmt(pagi.total));
+
+  // Isi Kartu Shift Malam
+  setText('mgrShiftMalamCount', `${malam.count.size} nota`);
+  setText('mgrMalamCash', fmt(malam.cash));
+  setText('mgrMalamQris', fmt(malam.qris));
+  setText('mgrMalamTotal', fmt(malam.total));
+}
 
  function toggleMgrCustomHours() {
    const shiftVal = document.getElementById('mgrSummaryShiftSelect')?.value;
