@@ -2311,6 +2311,8 @@ function openSilentAuditModal() {
 
 const allTx = Array.isArray(monthlyTransactions) ? monthlyTransactions : [];
 const dayTx = allTx.filter(tx => String(tx.Tanggal || '').trim() === String(targetDate).trim());
+alert(`DB: ${allTx.length} | Target: ${targetDate} | Cocok: ${dayTx.length}`);
+
   const pagi = { count: new Set(), cash: 0, qris: 0, online: 0, total: 0 };
   const malam = { count: new Set(), cash: 0, qris: 0, online: 0, total: 0 };
 
