@@ -2305,12 +2305,12 @@ function openSilentAuditModal() {
  }
 
  function renderManagerShiftCards() {
+  alert(`Total DB: ${allTx.length} | Tanggal dipilih: ${targetDate} | Cocok: ${dayTx.length}`);
   const dateSelect = document.getElementById('mgrSummaryDateSelect');
   const targetDate = (dateSelect && dateSelect.value) ? dateSelect.value : getTodayDateString();
   const fmt = (n) => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
 
   const dayTx = (Array.isArray(monthlyTransactions) ? monthlyTransactions : []).filter(tx => tx.Tanggal === targetDate);
-  alert(`Total DB: ${allTx.length} | Tanggal dipilih: ${targetDate} | Cocok: ${dayTx.length}`);
 
   const pagi = { count: new Set(), cash: 0, qris: 0, online: 0, total: 0 };
   const malam = { count: new Set(), cash: 0, qris: 0, online: 0, total: 0 };
