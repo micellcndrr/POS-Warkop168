@@ -468,6 +468,8 @@
         <button class="pay-tab-btn" onclick="switchPayTab('qris')">📱 QRIS</button>
         <button class="pay-tab-btn" onclick="switchPayTab('transfer')">🏦 Transfer</button>
         <button class="pay-tab-btn" onclick="switchPayTab('debit')">💳 Debit</button>
+        <button class="pay-tab-btn" onclick="switchPayTab('tabOnline', this)">Online Delivery</button>
+
       </div>
 
       <div id="tabTunai" class="pay-tab-content active">
@@ -513,6 +515,13 @@
           ✅ Konfirmasi Pembayaran EDC Debit
         </button>
       </div>
+      <div id="tabOnline" class="pay-tab-content">
+  <label style="font-size:13px; font-weight:600; display:block; margin-bottom:5px;">Catatan Platform (Opsional)</label>
+  <input type="text" id="onlineRefInput" class="input-field" placeholder="Mis: GoFood / GrabFood / No. Order" style="margin-bottom:10px;">
+  <button onclick="confirmOnlinePayment()" style="background:#0284c7; color:#fff; border:none; padding:10px; border-radius:6px; width:100%; font-weight:bold; cursor:pointer;">
+    ✅ Konfirmasi Online Delivery
+  </button>
+</div>
     </div>
   </div>
 
@@ -669,36 +678,62 @@
       </div>
 
             <!-- Ringkasan Harian Cash & QRIS (Khusus Manager) -->
+                   <!-- Perbandingan Dashboard per Shift (Pagi vs Malam) -->
       <div class="admin-section-box" style="background:#f8fafc; border-color:#cbd5e1; margin-top:0; margin-bottom:10px; flex-shrink:0;">
-        <div class="admin-section-title" style="margin-bottom:8px; flex-wrap:wrap; gap:6px;">
-          <span>💰 Rekap Cash & QRIS</span>
-          <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
-            <select id="mgrSummaryDateSelect" class="input-field" style="width:auto; margin:0; padding:3px 6px; font-size:11px; font-weight:600;" onchange="renderManagerDailySummary()"></select>
-            <select id="mgrSummaryShiftSelect" class="input-field" style="width:auto; margin:0; padding:3px 6px; font-size:11px; font-weight:600;" onchange="toggleMgrCustomHours()">
-              <option value="all">Semua Jam</option>
-              <option value="08:00-16:00">Shift Pagi (08–16)</option>
-              <option value="16:00-23:59">Shift Malam (16–24)</option>
-              <option value="custom">Atur Jam...</option>
-            </select>
-            <div id="mgrCustomHourBox" style="display:none; align-items:center; gap:3px;">
-              <input type="time" id="mgrStartTime" value="08:00" style="padding:2px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px;" onchange="renderManagerDailySummary()">
-              <span style="font-size:11px;">-</span>
-              <input type="time" id="mgrEndTime" value="16:00" style="padding:2px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px;" onchange="renderManagerDailySummary()">
-            </div>
-          </div>
+        <div class="admin-section-title" style="margin-bottom:8px;">
+          <span>⚖️ Perbandingan Omset & Selisih per Shift</span>
+          <select id="mgrSummaryDateSelect" class="input-field" style="width:auto; margin:0; padding:3px 8px; font-size:11px; font-weight:600;" onchange="renderManagerShiftCards()"></select>
         </div>
-        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px;">
-          <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:8px; text-align:center;">
-            <div style="font-size:10px; font-weight:700; color:#15803d;">TUNAI (CASH)</div>
-            <div id="mgrDailyCash" style="font-size:14px; font-weight:800; color:#16a34a; margin-top:2px;">Rp 0</div>
+
+        <div id="mgrShiftCardsGrid" style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <!-- KARTU SHIFT PAGI -->
+          <div id="mgrCardPagi" style="background:#fff; border:1px solid #fed7aa; border-top:3px solid #f97316; border-radius:8px; padding:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <strong style="font-size:12px; color:#c2410c;">☀️ Shift Pagi (08–16)</strong>
+              <span id="mgrShiftPagiCount" style="font-size:10px; background:#ffedd5; color:#9a3412; padding:2px 6px; border-radius:10px; font-weight:700;">0 nota</span>
+            </div>
+            <div style="font-size:11px; display:flex; justify-content:space-between; margin-bottom:3px;">
+              <span style="color:#64748b;">Cash Sistem:</span>
+              <strong id="mgrPagiCash" style="color:#16a34a;">Rp 0</strong>
+            </div>
+            <div style="font-size:11px; display:flex; justify-content:space-between; margin-bottom:3px;">
+              <span style="color:#64748b;">QRIS:</span>
+              <strong id="mgrPagiQris" style="color:#2563eb;">Rp 0</strong>
+            </div>
+            <div style="font-size:12px; display:flex; justify-content:space-between; border-top:1px dashed #e2e8f0; padding-top:4px; margin-bottom:6px;">
+              <span>Total:</span>
+              <strong id="mgrPagiTotal" style="color:#0f172a;">Rp 0</strong>
+            </div>
+            <div style="display:flex; align-items:center; gap:4px; margin-bottom:4px;">
+              <input type="number" id="mgrPagiFisik" inputmode="numeric" placeholder="Uang fisik laci" style="width:100%; padding:4px 6px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px;" oninput="renderManagerShiftCards()">
+            </div>
+            <div id="mgrPagiStatus" style="font-size:11px; font-weight:700; text-align:center; padding:3px; border-radius:4px; background:#f1f5f9; color:#475569;">Isi fisik laci utk cek +/-</div>
+            <button type="button" id="btnCloseShiftPagi" onclick="closeShiftByAdmin('pagi')" style="width:100%; margin-top:6px; padding:6px; border:none; border-radius:5px; background:#ea580c; color:#fff; font-size:11px; font-weight:700; cursor:pointer; display:none;">🔒 Tutup & Arsipkan Shift Pagi</button>
           </div>
-          <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:8px; text-align:center;">
-            <div style="font-size:10px; font-weight:700; color:#1d4ed8;">QRIS</div>
-            <div id="mgrDailyQris" style="font-size:14px; font-weight:800; color:#2563eb; margin-top:2px;">Rp 0</div>
-          </div>
-          <div style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:8px; padding:8px; text-align:center;">
-            <div style="font-size:10px; font-weight:700; color:#475569;">TOTAL CASH+QRIS</div>
-            <div id="mgrDailyTotal" style="font-size:14px; font-weight:800; color:#0f172a; margin-top:2px;">Rp 0</div>
+
+          <!-- KARTU SHIFT MALAM -->
+          <div id="mgrCardMalam" style="background:#fff; border:1px solid #bfdbfe; border-top:3px solid #2563eb; border-radius:8px; padding:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <strong style="font-size:12px; color:#1d4ed8;">🌙 Shift Malam (16–24)</strong>
+              <span id="mgrShiftMalamCount" style="font-size:10pxj; background:#dbeafe; color:#1e40af; padding:2px 6px; border-radius:10px; font-weight:700;">0 nota</span>
+            </div>
+            <div style="font-size:11px; display:flex; justify-content:space-between; margin-bottom:3px;">
+              <span style="color:#64748b;">Cash Sistem:</span>
+              <strong id="mgrMalamCash" style="color:#16a34a;">Rp 0</strong>
+            </div>
+            <div style="font-size:11px; display:flex; justify-content:space-between; margin-bottom:3px;">
+              <span style="color:#64748b;">QRIS:</span>
+              <strong id="mgrMalamQris" style="color:#2563eb;">Rp 0</strong>
+            </div>
+            <div style="font-size:12px; display:flex; justify-content:space-between; border-top:1px dashed #e2e8f0; padding-top:4px; margin-bottom:6px;">
+              <span>Total:</span>
+              <strong id="mgrMalamTotal" style="color:#0f172a;">Rp 0</strong>
+            </div>
+            <div style="display:flex; align-items:center; gap:4px; margin-bottom:4px;">
+              <input type="number" id="mgrMalamFisik" inputmode="numeric" placeholder="Uang fisik laci" style="width:100%; padding:4px 6px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px;" oninput="renderManagerShiftCards()">
+            </div>
+            <div id="mgrMalamStatus" style="font-size:11px; font-weight:700; text-align:center; padding:3px; border-radius:4px; background:#f1f5f9; color:#475569;">Isi fisik laci utk cek +/-</div>
+            <button type="button" id="btnCloseShiftMalam" onclick="closeShiftByAdmin('malam')" style="width:100%; margin-top:6px; padding:6px; border:none; border-radius:5px; background:#1d4ed8; color:#fff; font-size:11px; font-weight:700; cursor:pointer; display:none;">🔒 Tutup & Arsipkan Shift Malam</button>
           </div>
         </div>
       </div>
@@ -2179,27 +2214,71 @@ function openSilentAuditModal() {
      /* =================================================================
     DASHBOARD MANAGER (PIN: 0809 — TANPA HAPUS & TANPA KEUANGAN)
     ================================================================= */
- const managerPin = '0809';
+     const managerPin = '0809';
+ const shiftPagiPin = '1909';   // PIN Shift Pagi
+ const shiftMalamPin = '2009';  // PIN Shift Malam
  let isManagerLoggedIn = false;
+ let activeManagerRole = 'all'; // 'all' | 'pagi' | 'malam'
+ let activeShiftKey = localStorage.getItem('warkop_active_shift') || 'pagi';
+ let shiftTransactions = [];
+
+ function getActiveShiftPath() {
+   if (activeShiftKey === 'pagi') return 'warkop_data/shift_pagi/transactions';
+   if (activeShiftKey === 'malam') return 'warkop_data/shift_malam/transactions';
+   return 'warkop_data/monthlyTransactions';
+ }
+
+ function listenActiveShiftTransactions() {
+   if (!isCloudReady || !db) return;
+   db.ref(getActiveShiftPath()).on('value', (snapshot) => {
+     shiftTransactions = toArraySafe(snapshot.val());
+     if (document.getElementById('managerModal').style.display === 'flex') {
+       renderManagerShiftCards();
+     }
+     if (document.getElementById('historyModal').style.display === 'flex') {
+       renderHistoryTable();
+     }
+   });
+ }
 
  function canManageStockAndMenu() {
    return isOwnerLoggedIn || isManagerLoggedIn;
  }
 
-  function loginManager() {
-   const inputPin = prompt('Masukkan PIN Manager:');
+ function loginManager() {
+   const inputPin = prompt('Masukkan PIN Manager / PIN Shift:');
+   if (inputPin === null) return;
+
    if (inputPin === managerPin || inputPin === adminPin) {
-     isManagerLoggedIn = true;
-     updateVoidPinUI();
-     renderManagerStockTable();
-     populateManagerRestockSelect();
-     populateManagerSummaryDates();
-     renderManagerDailySummary();
-     document.getElementById('managerModal').style.display = 'flex';
-   } else if (inputPin !== null) {
-     alert('PIN Manager Salah! Akses Ditolak.');
+     activeManagerRole = 'all';
+     activeShiftKey = 'all';
+   } else if (inputPin === shiftPagiPin) {
+     activeManagerRole = 'pagi';
+     activeShiftKey = 'pagi';
+   } else if (inputPin === shiftMalamPin) {
+     activeManagerRole = 'malam';
+     activeShiftKey = 'malam';
+   } else {
+     alert('PIN Salah! Akses Ditolak.');
+     return;
    }
+
+   localStorage.setItem('warkop_active_shift', activeShiftKey);
+   isManagerLoggedIn = true;
+
+   // Kosongkan dulu sebelum narik data khusus shift yang dipilih
+   shiftTransactions = [];
+   listenActiveShiftTransactions();
+
+   updateVoidPinUI();
+   renderManagerStockTable();
+   populateManagerRestockSelect();
+   populateManagerSummaryDates();
+   applyManagerShiftVisibility();
+   renderManagerShiftCards();
+   document.getElementById('managerModal').style.display = 'flex';
  }
+
 
  function populateManagerSummaryDates() {
    const select = document.getElementById('mgrSummaryDateSelect');
@@ -3270,6 +3349,23 @@ function openSilentAuditModal() {
       closePaymentModal();
       clearCartSilent();
     }
+    function confirmOnlinePayment() {
+  const calc = calculateCartFinancials();
+  const ref = document.getElementById('onlineRefInput').value.trim();
+  const methodLabel = ref ? `Online Delivery (${ref})` : 'Online Delivery';
+  const invoiceNo = generateNextInvoiceNumber();
+  const now = new Date();
+  const promoInfo = (calc.appliedPromo && calc.discount > 0)
+    ? { code: calc.appliedPromo.code, discount: calc.discount }
+    : null;
+
+  if (confirm(`Pembayaran ${methodLabel} Berhasil Dikonfirmasi!\nNo. Faktur: ${invoiceNo}\n\nApakah Anda ingin mencetak struk?`)) {
+    buildAndPrintReceipt(cart, methodLabel, invoiceNo, now, 0, 0, promoInfo);
+  }
+  executeTransaction(methodLabel, invoiceNo, now, calc);
+  closePaymentModal();
+  clearCartSilent();
+}
 
     function executeTransaction(method, invoiceNo, now = new Date(), calc = null) {
       const formattedDate = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -3402,7 +3498,7 @@ function openSilentAuditModal() {
       const dayTx = monthlyTransactions.filter(tx => tx.Tanggal === targetDate);
       const dayExp = monthlyExpenses.filter(exp => exp.Tanggal === targetDate);
 
-      let cashTotal = 0, qrisTotal = 0, transferTotal = 0, debitTotal = 0, totalOmset = 0, totalQty = 0;
+      let cashTotal = 0, qrisTotal = 0, transferTotal = 0, debitTotal = 0, onlineTotal = 0, totalOmset = 0, totalQty = 0;
       const invoiceSet = new Set();
       const menuMap = {};
 
@@ -3412,14 +3508,12 @@ function openSilentAuditModal() {
         totalOmset += amt;
         totalQty += q;
         if (tx.NoFaktur && tx.NoFaktur !== '-') invoiceSet.add(tx.NoFaktur);
-
-        const m = String(tx.Metode || 'Tunai').toLowerCase();
         if (m.includes('tunai')) cashTotal += amt;
-        else if (m.includes('qris')) qrisTotal += amt;
-        else if (m.includes('transfer')) transferTotal += amt;
-        else if (m.includes('debit')) debitTotal += amt;
-        else cashTotal += amt;
-
+else if (m.includes('qris')) qrisTotal += amt;
+else if (m.includes('transfer')) transferTotal += amt;
+else if (m.includes('debit')) debitTotal += amt;
+else if (m.includes('online')) onlineTotal += amt;
+else cashTotal += amt;
         if (!menuMap[tx.Menu]) menuMap[tx.Menu] = { qty: 0, total: 0 };
         menuMap[tx.Menu].qty += q;
         menuMap[tx.Menu].total += amt;
@@ -3450,6 +3544,7 @@ function openSilentAuditModal() {
       msg += `• QRIS             : ${fmt(qrisTotal)}\n`;
       msg += `• Transfer         : ${fmt(transferTotal)}\n`;
       msg += `• Debit EDC        : ${fmt(debitTotal)}\n`;
+      msg += `• Online Del. : ${fmt(onlineTotal)}\n`;
       msg += `*TOTAL OMSET       : ${fmt(totalOmset)}*\n`;
       msg += `--------------------------------\n`;
       msg += `*PENGELUARAN HARI INI*\n`;
