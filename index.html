@@ -2321,6 +2321,22 @@ function openSilentAuditModal() {
     const hourMatch = waktu.match(/(\d{1,2})[:.]/);
     const hour = hourMatch ? parseInt(hourMatch[1], 10) : -1;
 
+    // Pagi: 07:00 - 18:59 | Malam: 19:00 - 23:59 (sisa dini hari 00:00 - 06:59 diabaikan)
+    let bucket = null;
+    if (tx._shift === 'S1' || tx.Shift === 'Shift Pagi' || (hour >= 7 && hour < 19)) {
+      bucket = pagi;
+    } else if (tx._shift === 'S2' || tx.Shift === 'Shift Malam' || hour >= 19) {
+      bucket = malam;
+    }
+    if (!bucket) return;
+
+    bucket.total += amt;
+    if (tx.NoFaktur && tx.NoFaktur !== '-') bucket.count.add(tx.NoFaktur);
+
+    if (m.includes('qris')) bucket.qris += amt;
+    else if (m.includes('online')) bucket.online += amt;
+    else bucket.cash += amt;
+  });
     // Penentuan Shift: 07:00-18:59 = Pagi, selain itu = Malam
     let bucket = malam;
     if (tx._shift === 'S1' || tx.Shift === 'Shift Pagi' || (hour >= 7 && hour < 19)) {
@@ -2334,7 +2350,7 @@ function openSilentAuditModal() {
     else if (m.includes('online')) bucket.online += amt;
     else if (m.includes('tunai') || m.includes('cash')) bucket.cash += amt;
     else bucket.cash += amt;
-  });
+  
 
   const setText = (id, val) => {
     const el = document.getElementById(id);
