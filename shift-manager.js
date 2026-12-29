@@ -750,3 +750,90 @@
     }
   });
 })();
+function exportRekapOwnerExcel(dataLaporan) {
+  // Buat workbook Excel baru
+  const wb = XLSX.utils.book_new();
+
+  // --- SHEET 1: LABA RUGI & NERACA ---
+  const wsRingkasanData = [
+    ["LAPORAN LABA RUGI & NERACA - WARKOP PANCONG 168", "", "", ""],
+    ["Tanggal Export:", new Date().toLocaleDateString("id-ID"), "", ""],
+    [], // Baris kosong
+    ["LAPORAN LABA RUGI", "Nominal (Rp)", "", ""],
+    ["Pendapatan Tunai", dataLaporan.pendapatanTunai || 0, "", ""],
+    ["Pendapatan QRIS / Non-Tunai", dataLaporan.pendapatanNonTunai || 0, "", ""],
+    ["Pendapatan Online Delivery", dataLaporan.pendapatanOnline || 0, "", ""],
+    ["Total Omset", dataLaporan.totalOmset || 0, "", ""],
+    ["Total Pengeluaran", dataLaporan.totalPengeluaran || 0, "", ""],
+    ["LABA / RUGI BERSIH", dataLaporan.labaRugi || 0, "", ""],
+    [],
+    ["POSISI NERACA (AKTIVA)", "Nominal (Rp)", "POSISI NERACA (PASIVA)", "Nominal (Rp)"],
+    ["Kas Tunai", dataLaporan.kasTunai || 0, "Modal Awal", dataLaporan.modalAwal || 0],
+    ["Saldo Non-Tunai", dataLaporan.saldoNonTunai || 0, "Ekuitas Stok", dataLaporan.ekuitasStok || 0],
+    ["Persediaan Barang", dataLaporan.persediaan || 0, "Laba / Rugi", dataLaporan.labaRugi || 0],
+    ["TOTAL AKTIVA", dataLaporan.totalAktiva || 0, "TOTAL PASIVA", dataLaporan.totalPasiva || 0]
+  ];
+  const wsRingkasan = XLSX.utils.aoa_to_sheet(wsRingkasanData);
+  wsRingkasan["!cols"] = [
+    { wch: 28 }, // Lebar Kolom A
+    { wch: 18 }, // Lebar Kolom B
+    { wch: 24 }, // Lebar Kolom C
+    { wch: 18 }  // Lebar Kolom D
+  ];
+  XLSX.utils.book_append_sheet(wb, wsRingkasan, "Laba Rugi & Neraca");
+
+  // --- SHEET 2: PENGELUARAN ---
+  const wsPengeluaranData = [
+    ["Tanggal", "Keterangan", "Nominal (Rp)"],
+    ...(dataLaporan.pengeluaran || []).map(item => [
+      item.tanggal || "",
+      item.keterangan || "",
+      Number(item.nominal) || 0
+    ]),
+    [],
+    ["", "TOTAL PENGELUARAN", dataLaporan.totalPengeluaran || 0]
+  ];
+  const wsPengeluaran = XLSX.utils.aoa_to_sheet(wsPengeluaranData);
+  wsPengeluaran["!cols"] = [
+    { wch: 14 }, // Tanggal
+    { wch: 30 }, // Keterangan
+    { wch: 18 }  // Nominal
+  ];
+  XLSX.utils.book_append_sheet(wb, wsPengeluaran, "Pengeluaran");
+
+  // --- SHEET 3: LOG BARANG MASUK & STOCK OPNAME ---
+  const wsStokData = [
+    ["Tanggal", "Nama Menu / Bahan", "Selisih / Qty", "Keterangan"],
+    ...(dataLaporan.logStok || []).map(item => [
+      item.tanggal || "",
+      item.nama || "",
+      Number(item.selisih) || 0,
+      item.keterangan || ""
+    ])
+  ];
+  const wsStok = XLSX.utils.aoa_to_sheet(wsStokData);
+  wsStok["!cols"] = [
+    { wch: 14 }, // Tanggal
+    { wch: 26 }, // Nama Menu
+    { wch: 14 }, // Selisih
+    { wch: 28 }  // Keterangan
+  ];
+  XLSX.utils.book_append_sheet(wb, wsStok, "Stock Opname");
+
+  // --- FORMAT ANGKA RIBUAN (Semua Sheet) ---
+  [wsRingkasan, wsPengeluaran, wsStok].forEach(ws => {
+    const range = XLSX.utils.decode_range(ws["!ref"]);
+    for (let R = range.s.r; R <= range.e.r; ++R) {
+      for (let C = range.s.c; C <= range.e.c; ++C) {
+        const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
+        if (cell && cell.t === "n") {
+          cell.z = "#,##0"; // Format ribuan otomatis (misal: 22.396.000)
+        }
+      }
+    }
+  });
+
+  // Download file .xlsx
+  const tgl = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(wb, `Rekap_Owner_Warkop_Pancong_168_${tgl}.xlsx`);
+}
