@@ -837,3 +837,140 @@ function exportRekapOwnerExcel(dataLaporan) {
   const tgl = new Date().toISOString().slice(0, 10);
   XLSX.writeFile(wb, `Rekap_Owner_Warkop_Pancong_168_${tgl}.xlsx`);
 }
+function printRekapOwnerPDF(dataLaporan) {
+  const fmtRp = (num) => "Rp " + (Number(num) || 0).toLocaleString("id-ID");
+  const tgl = new Date().toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+
+  const rowsPengeluaran = (dataLaporan.pengeluaran || [])
+    .map(
+      (item, i) => `
+      <tr>
+        <td style="text-align:center;">${i + 1}</td>
+        <td>${item.tanggal || "-"}</td>
+        <td>${item.keterangan || "-"}</td>
+        <td class="num">${fmtRp(item.nominal)}</td>
+      </tr>`
+    )
+    .join("");
+
+  const rowsStok = (dataLaporan.logStok || [])
+    .map(
+      (item) => `
+      <tr>
+        <td>${item.tanggal || "-"}</td>
+        <td>${item.nama || "-"}</td>
+        <td style="text-align:center; font-weight:600; color:${item.selisih < 0 ? '#dc2626' : '#16a34a'};">
+          ${item.selisih > 0 ? "+" : ""}${item.selisih || 0}
+        </td>
+        <td>${item.keterangan || "-"}</td>
+      </tr>`
+    )
+    .join("");
+
+  const html = `
+  <!DOCTYPE html>
+  <html lang="id">
+  <head>
+    <meta charset="UTF-8">
+    <title>Rekap Owner - Warkop Pancong 168</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1e293b; padding: 24px; max-width: 800px; margin: auto; }
+      .header { border-bottom: 3px solid #0f172a; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; }
+      .header h1 { margin: 0; font-size: 20px; color: #0f172a; }
+      .header p { margin: 4px 0 0; font-size: 12px; color: #64748b; }
+      h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; background: #f1f5f9; padding: 6px 10px; border-left: 4px solid #0f172a; margin: 24px 0 10px; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 16px; }
+      th, td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
+      th { background: #0f172a; color: #ffffff; font-weight: 600; }
+      .num { text-align: right; white-space: nowrap; }
+      .total-row td { background: #f8fafc; font-weight: bold; border-top: 2px solid #0f172a; }
+      .laba-row td { background: #dcfce7; color: #166534; font-weight: bold; font-size: 13px; }
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      @media print {
+        body { padding: 0; }
+        .no-print { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="no-print" style="margin-bottom:16px; text-align:right;">
+      <button onclick="window.print()" style="background:#0f172a; color:#fff; border:none; padding:10px 18px; border-radius:6px; cursor:pointer; font-weight:600;">
+        Simpan PDF / Cetak
+      </button>
+    </div>
+
+    <div class="header">
+      <div>
+        <h1>WARKOP PANCONG 168</h1>
+        <p>Laporan Rekap Owner &bull; Sawangan, Depok</p>
+      </div>
+      <div style="text-align:right;">
+        <p>Tanggal Cetak: <strong>${tgl}</strong></p>
+      </div>
+    </div>
+
+    <h2>1. Laporan Laba Rugi</h2>
+    <table>
+      <tr><th>Keterangan</th><th class="num">Nominal</th></tr>
+      <tr><td>Pendapatan Tunai</td><td class="num">${fmtRp(dataLaporan.pendapatanTunai)}</td></tr>
+      <tr><td>Pendapatan QRIS / Non-Tunai</td><td class="num">${fmtRp(dataLaporan.pendapatanNonTunai)}</td></tr>
+      <tr><td>Pendapatan Online Delivery</td><td class="num">${fmtRp(dataLaporan.pendapatanOnline)}</td></tr>
+      <tr class="total-row"><td>Total Omset</td><td class="num">${fmtRp(dataLaporan.totalOmset)}</td></tr>
+      <tr><td>Total Pengeluaran</td><td class="num" style="color:#dc2626;">- ${fmtRp(dataLaporan.totalPengeluaran)}</td></tr>
+      <tr class="laba-row"><td>LABA / RUGI BERSIH</td><td class="num">${fmtRp(dataLaporan.labaRugi)}</td></tr>
+    </table>
+
+    <h2>2. Posisi Neraca (Aktiva vs Pasiva)</h2>
+    <div class="grid-2">
+      <table>
+        <tr><th colspan="2">AKTIVA</th></tr>
+        <tr><td>Kas Tunai</td><td class="num">${fmtRp(dataLaporan.kasTunai)}</td></tr>
+        <tr><td>Saldo Non-Tunai</td><td class="num">${fmtRp(dataLaporan.saldoNonTunai)}</td></tr>
+        <tr><td>Persediaan Barang</td><td class="num">${fmtRp(dataLaporan.persediaan)}</td></tr>
+        <tr class="total-row"><td>TOTAL AKTIVA</td><td class="num">${fmtRp(dataLaporan.totalAktiva)}</td></tr>
+      </table>
+      <table>
+        <tr><th colspan="2">PASIVA</th></tr>
+        <tr><td>Modal Awal</td><td class="num">${fmtRp(dataLaporan.modalAwal)}</td></tr>
+        <tr><td>Ekuitas Stok</td><td class="num">${fmtRp(dataLaporan.ekuitasStok)}</td></tr>
+        <tr><td>Laba / Rugi</td><td class="num">${fmtRp(dataLaporan.labaRugi)}</td></tr>
+        <tr class="total-row"><td>TOTAL PASIVA</td><td class="num">${fmtRp(dataLaporan.totalPasiva)}</td></tr>
+      </table>
+    </div>
+
+    <h2>3. Rincian Pengeluaran</h2>
+    <table>
+      <tr>
+        <th style="width:36px; text-align:center;">No</th>
+        <th style="width:100px;">Tanggal</th>
+        <th>Keterangan</th>
+        <th class="num" style="width:130px;">Nominal</th>
+      </tr>
+      ${rowsPengeluaran || '<tr><td colspan="4" style="text-align:center; color:#94a3b8;">Tidak ada data pengeluaran</td></tr>'}
+      <tr class="total-row">
+        <td colspan="3" style="text-align:right;">TOTAL PENGELUARAN</td>
+        <td class="num">${fmtRp(dataLaporan.totalPengeluaran)}</td>
+      </tr>
+    </table>
+
+    <h2>4. Log Barang Masuk &amp; Stock Opname</h2>
+    <table>
+      <tr>
+        <th style="width:100px;">Tanggal</th>
+        <th>Nama Menu / Bahan</th>
+        <th style="width:70px; text-align:center;">Selisih</th>
+        <th>Keterangan</th>
+      </tr>
+      ${rowsStok || '<tr><td colspan="4" style="text-align:center; color:#94a3b8;">Tidak ada log stok</td></tr>'}
+    </table>
+  </body>
+  </html>`;
+
+  const win = window.open("", "_blank");
+  win.document.write(html);
+  win.document.close();
+}
