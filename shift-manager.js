@@ -1,6 +1,6 @@
 /* =================================================================
    SHIFT-MANAGER.JS — Full-Screen Login + Hapus Shift + Filter Faktur
-   + Download Excel/CSV Laporan Bulanan (Warkop Pancong 168)
+   + Cetak / Simpan PDF Laporan Bulanan (Warkop Pancong 168)
    PIN Owner: 1122 | Manager: 0809 | Shift Pagi: 1909 | Shift Malam: 2009
    Jam Shift (Tanpa Toleransi):
    - Shift Pagi (S1)  : 07:00 - 18:59
@@ -65,14 +65,6 @@
     const mins = parseTimeToMinutes(tx.Waktu);
     if (mins !== null) return (mins >= 7 * 60 && mins < 19 * 60) ? 'S1' : 'S2';
     return 'S1';
-  }
-
-  function csvEscape(val) {
-    const str = String(val === undefined || val === null ? '' : val);
-    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
   }
 
   /* =========================================================
@@ -242,7 +234,7 @@
   }
 
   /* =========================================================
-     3. EXPORT EXCEL / CSV LAPORAN FAKTUR
+     3. EXPORT LAPORAN FAKTUR KE PDF (LANGSUNG PRINT / SAVE PDF)
      ========================================================= */
   function exportHistoryToCSV() {
     const select = document.getElementById('historyShiftFilter');
@@ -279,55 +271,90 @@
     });
 
     if (filtered.length === 0) {
-      alert('Tidak ada data transaksi untuk di-export.');
+      alert('Tidak ada data transaksi untuk dicetak.');
       return;
     }
 
-    const lines = [];
-    // UTF-8 BOM agar Excel membaca teks & rupiah dengan rapi
-    lines.push(['No. Faktur', 'Tanggal', 'Jam', 'Shift', 'Menu / Item', 'Qty', 'Metode', 'Total'].map(csvEscape).join(','));
+    const labelShift = filterVal === 'S1' ? 'Shift Pagi (S1)'
+      : filterVal === 'S2' ? 'Shift Malam (S2)'
+      : 'Semua Shift';
 
-    filtered.forEach(tx => {
-      lines.push([
-        tx.NoFaktur || '-',
-        tx.Tanggal || '-',
-        tx.Waktu || '-',
-        tx._shift === 'S1' ? 'Shift Pagi (S1)' : 'Shift Malam (S2)',
-        tx.Menu || '-',
-        tx.Qty || 1,
-        tx.Metode || 'Tunai',
-        Number(tx.Total) || 0
-      ].map(csvEscape).join(','));
-    });
+    const rowsHtml = filtered.map((tx, i) => `
+      <tr>
+        <td style="text-align:center;">${i + 1}</td>
+        <td>${tx.NoFaktur || '-'}</td>
+        <td>${tx.Tanggal || '-'} ${tx.Waktu || ''}</td>
+        <td>${tx._shift === 'S1' ? 'Pagi (S1)' : 'Malam (S2)'}</td>
+        <td>${tx.Menu || '-'}</td>
+        <td style="text-align:center;">${tx.Qty || 1}</td>
+        <td>${tx.Metode || 'Tunai'}</td>
+        <td class="num">${fmtRp(tx.Total)}</td>
+      </tr>
+    `).join('');
 
-    // Baris Ringkasan di bagian bawah
-    lines.push('');
-    lines.push(['RINGKASAN', `Jumlah Nota: ${uniqueInvoices.size}`, '', '', '', '', 'Total Cash', cashTotal].map(csvEscape).join(','));
-    lines.push(['', '', '', '', '', '', 'Total QRIS', qrisTotal].map(csvEscape).join(','));
-    lines.push(['', '', '', '', '', '', 'TOTAL OMSET', grandTotal].map(csvEscape).join(','));
+    const html = `
+    <!DOCTYPE html>
+    <html lang="id">
+    <head>
+      <meta charset="UTF-8">
+      <title>Laporan Faktur - Warkop Pancong 168</title>
+      <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; padding: 20px; font-size: 11px; }
+        .header { border-bottom: 3px solid #0f172a; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
+        .header h1 { margin: 0; font-size: 18px; }
+        .header p { margin: 3px 0 0; color: #64748b; }
+        .summary { display: flex; gap: 12px; margin-bottom: 16px; }
+        .card { flex: 1; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; }
+        .card .lbl { font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 700; }
+        .card .val { font-size: 14px; font-weight: 800; margin-top: 3px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+        th { background: #0f172a; color: #ffffff; font-weight: 600; }
+        .num { text-align: right; white-space: nowrap; }
+        @media print { body { padding: 0; } }
+      </style>
+    </head>
+    <body>
+      <div class="header">
+        <div>
+          <h1>WARKOP PANCONG 168</h1>
+          <p>Laporan Faktur Transaksi &bull; ${labelShift}</p>
+        </div>
+        <div style="text-align:right;">
+          <p>Tanggal Cetak: <strong>${new Date().toLocaleDateString('id-ID')}</strong></p>
+          <p>Jumlah Nota: <strong>${uniqueInvoices.size} nota</strong></p>
+        </div>
+      </div>
 
-    const csvContent = '\uFEFF' + lines.join('\r\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
+      <div class="summary">
+        <div class="card"><div class="lbl">Total Cash</div><div class="val">${fmtRp(cashTotal)}</div></div>
+        <div class="card"><div class="lbl">Total QRIS</div><div class="val">${fmtRp(qrisTotal)}</div></div>
+        <div class="card" style="background:#dcfce7; border-color:#86efac;"><div class="lbl" style="color:#166534;">Total Omset</div><div class="val" style="color:#166534;">${fmtRp(grandTotal)}</div></div>
+      </div>
 
-    const now = new Date();
-    const yyyy = now.getFullYear();
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const dd = String(now.getDate()).padStart(2, '0');
-    const shiftSuffix = filterVal === 'all' ? 'SemuaShift' : filterVal;
-    const filename = `Laporan_Faktur_Warkop168_${shiftSuffix}_${yyyy}-${mm}-${dd}.csv`;
+      <table>
+        <thead>
+          <tr>
+            <th style="width:28px; text-align:center;">No</th>
+            <th>No. Faktur</th>
+            <th>Tanggal &amp; Jam</th>
+            <th>Shift</th>
+            <th>Menu / Item</th>
+            <th style="width:36px; text-align:center;">Qty</th>
+            <th>Metode</th>
+            <th class="num">Total</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </body>
+    </html>`;
 
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    printHtmlViaIframe(html);
   }
 
   /* =========================================================
-     4. FILTER, TOMBOL CSV, & RINGKASAN LAPORAN FAKTUR
+     4. FILTER, TOMBOL PDF, & RINGKASAN LAPORAN FAKTUR
      ========================================================= */
   function injectHistoryShiftFilter() {
     const searchInput = document.getElementById('historySearchInput');
@@ -360,17 +387,17 @@
     }
 
     if (!document.getElementById('btnExportHistoryCSV')) {
-      const btnCsv = document.createElement('button');
-      btnCsv.type = 'button';
-      btnCsv.id = 'btnExportHistoryCSV';
-      btnCsv.innerText = '📥 Download CSV';
-      btnCsv.style.cssText = `
-        background: #16a34a; color: #ffffff; border: none;
+      const btnPdf = document.createElement('button');
+      btnPdf.type = 'button';
+      btnPdf.id = 'btnExportHistoryCSV';
+      btnPdf.innerText = '📄 Simpan PDF / Cetak';
+      btnPdf.style.cssText = `
+        background: #0f172a; color: #ffffff; border: none;
         border-radius: 8px; padding: 9px 12px; font-size: 13px;
         font-weight: 700; cursor: pointer; white-space: nowrap;
       `;
-      btnCsv.addEventListener('click', exportHistoryToCSV);
-      parent.appendChild(btnCsv);
+      btnPdf.addEventListener('click', exportHistoryToCSV);
+      parent.appendChild(btnPdf);
     }
 
     if (!document.getElementById('historyShiftSummaryBar')) {
@@ -750,15 +777,38 @@
     }
   });
 })();
+
+/* =================================================================
+   HELPER: PRINT HTML VIA HIDDEN IFRAME (AMAN UNTUK SAFARI IPAD)
+   ================================================================= */
+function printHtmlViaIframe(html) {
+  let iframe = document.getElementById('hiddenPrintIframe');
+  if (!iframe) {
+    iframe = document.createElement('iframe');
+    iframe.id = 'hiddenPrintIframe';
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+    document.body.appendChild(iframe);
+  }
+  const doc = iframe.contentWindow.document;
+  doc.open();
+  doc.write(html);
+  doc.close();
+  setTimeout(() => {
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+  }, 300);
+}
+
+/* =================================================================
+   EXPORT REKAP OWNER KE EXCEL (.XLSX) — 3 TAB RAPI
+   ================================================================= */
 function exportRekapOwnerExcel(dataLaporan) {
-  // Buat workbook Excel baru
   const wb = XLSX.utils.book_new();
 
-  // --- SHEET 1: LABA RUGI & NERACA ---
   const wsRingkasanData = [
     ["LAPORAN LABA RUGI & NERACA - WARKOP PANCONG 168", "", "", ""],
     ["Tanggal Export:", new Date().toLocaleDateString("id-ID"), "", ""],
-    [], // Baris kosong
+    [],
     ["LAPORAN LABA RUGI", "Nominal (Rp)", "", ""],
     ["Pendapatan Tunai", dataLaporan.pendapatanTunai || 0, "", ""],
     ["Pendapatan QRIS / Non-Tunai", dataLaporan.pendapatanNonTunai || 0, "", ""],
@@ -774,15 +824,9 @@ function exportRekapOwnerExcel(dataLaporan) {
     ["TOTAL AKTIVA", dataLaporan.totalAktiva || 0, "TOTAL PASIVA", dataLaporan.totalPasiva || 0]
   ];
   const wsRingkasan = XLSX.utils.aoa_to_sheet(wsRingkasanData);
-  wsRingkasan["!cols"] = [
-    { wch: 28 }, // Lebar Kolom A
-    { wch: 18 }, // Lebar Kolom B
-    { wch: 24 }, // Lebar Kolom C
-    { wch: 18 }  // Lebar Kolom D
-  ];
+  wsRingkasan["!cols"] = [{ wch: 28 }, { wch: 18 }, { wch: 24 }, { wch: 18 }];
   XLSX.utils.book_append_sheet(wb, wsRingkasan, "Laba Rugi & Neraca");
 
-  // --- SHEET 2: PENGELUARAN ---
   const wsPengeluaranData = [
     ["Tanggal", "Keterangan", "Nominal (Rp)"],
     ...(dataLaporan.pengeluaran || []).map(item => [
@@ -794,14 +838,9 @@ function exportRekapOwnerExcel(dataLaporan) {
     ["", "TOTAL PENGELUARAN", dataLaporan.totalPengeluaran || 0]
   ];
   const wsPengeluaran = XLSX.utils.aoa_to_sheet(wsPengeluaranData);
-  wsPengeluaran["!cols"] = [
-    { wch: 14 }, // Tanggal
-    { wch: 30 }, // Keterangan
-    { wch: 18 }  // Nominal
-  ];
+  wsPengeluaran["!cols"] = [{ wch: 14 }, { wch: 30 }, { wch: 18 }];
   XLSX.utils.book_append_sheet(wb, wsPengeluaran, "Pengeluaran");
 
-  // --- SHEET 3: LOG BARANG MASUK & STOCK OPNAME ---
   const wsStokData = [
     ["Tanggal", "Nama Menu / Bahan", "Selisih / Qty", "Keterangan"],
     ...(dataLaporan.logStok || []).map(item => [
@@ -812,31 +851,26 @@ function exportRekapOwnerExcel(dataLaporan) {
     ])
   ];
   const wsStok = XLSX.utils.aoa_to_sheet(wsStokData);
-  wsStok["!cols"] = [
-    { wch: 14 }, // Tanggal
-    { wch: 26 }, // Nama Menu
-    { wch: 14 }, // Selisih
-    { wch: 28 }  // Keterangan
-  ];
+  wsStok["!cols"] = [{ wch: 14 }, { wch: 26 }, { wch: 14 }, { wch: 28 }];
   XLSX.utils.book_append_sheet(wb, wsStok, "Stock Opname");
 
-  // --- FORMAT ANGKA RIBUAN (Semua Sheet) ---
   [wsRingkasan, wsPengeluaran, wsStok].forEach(ws => {
     const range = XLSX.utils.decode_range(ws["!ref"]);
     for (let R = range.s.r; R <= range.e.r; ++R) {
       for (let C = range.s.c; C <= range.e.c; ++C) {
         const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
-        if (cell && cell.t === "n") {
-          cell.z = "#,##0"; // Format ribuan otomatis (misal: 22.396.000)
-        }
+        if (cell && cell.t === "n") cell.z = "#,##0";
       }
     }
   });
 
-  // Download file .xlsx
   const tgl = new Date().toISOString().slice(0, 10);
   XLSX.writeFile(wb, `Rekap_Owner_Warkop_Pancong_168_${tgl}.xlsx`);
 }
+
+/* =================================================================
+   EXPORT REKAP OWNER KE PDF (VIA IFRAME — TANPA POP-UP BLOCKER)
+   ================================================================= */
 function printRekapOwnerPDF(dataLaporan) {
   const fmtRp = (num) => "Rp " + (Number(num) || 0).toLocaleString("id-ID");
   const tgl = new Date().toLocaleDateString("id-ID", {
@@ -890,19 +924,10 @@ function printRekapOwnerPDF(dataLaporan) {
       .total-row td { background: #f8fafc; font-weight: bold; border-top: 2px solid #0f172a; }
       .laba-row td { background: #dcfce7; color: #166534; font-weight: bold; font-size: 13px; }
       .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-      @media print {
-        body { padding: 0; }
-        .no-print { display: none; }
-      }
+      @media print { body { padding: 0; } }
     </style>
   </head>
   <body>
-    <div class="no-print" style="margin-bottom:16px; text-align:right;">
-      <button onclick="window.print()" style="background:#0f172a; color:#fff; border:none; padding:10px 18px; border-radius:6px; cursor:pointer; font-weight:600;">
-        Simpan PDF / Cetak
-      </button>
-    </div>
-
     <div class="header">
       <div>
         <h1>WARKOP PANCONG 168</h1>
@@ -970,7 +995,5 @@ function printRekapOwnerPDF(dataLaporan) {
   </body>
   </html>`;
 
-  const win = window.open("", "_blank");
-  win.document.write(html);
-  win.document.close();
+  printHtmlViaIframe(html);
 }
