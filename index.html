@@ -4055,15 +4055,9 @@ else cashTotal += amt;
       if (el) el.innerText = `${count} menu`;
     }
 
-    function saveAllStockOpname() {
+        function saveAllStockOpname() {
       if (!canManageStockAndMenu()) return;
-      silentLog('STOCK_OPNAME', {
-  menu: product.name,
-  dari: oldStock,
-  jadi: physicalQty,
-  selisih: diff
-});
-    
+
       const entries = Object.entries(opnameDrafts);
       if (entries.length === 0) {
         alert('Belum ada angka Stok Fisik yang diisi!');
@@ -4093,6 +4087,15 @@ else cashTotal += amt;
             QtyTambahan: diff,
             Keterangan: `Stock Opname (${oldStock} -> ${physicalQty})`
           });
+
+          if (typeof silentLog === 'function') {
+            silentLog('STOCK_OPNAME', {
+              menu: product.name,
+              dari: oldStock,
+              jadi: physicalQty,
+              selisih: diff
+            });
+          }
         }
       });
 
@@ -4106,6 +4109,8 @@ else cashTotal += amt;
       closeStockOpnameModal();
       alert(`✅ Stock Opname berhasil! ${updatedCount} menu telah diperbarui di Cloud dan dicatat di Audit Log.`);
     }
+
+  
 
     /* =================================================================
        7. NERACA & LAPORAN LABA RUGI (KHUSUS OWNER)
